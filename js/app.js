@@ -88,7 +88,7 @@ function start({ role, key, token }) {
   function addBar(element, list, compact) {
     const bar = mountTabBar(element, {
       tabs: list.map(({ id, label }) => ({ id, label })),
-      backdrop: document.getElementById('page'), // the glass shows the background too
+      backdrop: main, // not the moving background: the glass would redraw non-stop
       compact,
       onSelect: (index) => ctx.go(list[index].id),
     });

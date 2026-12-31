@@ -262,6 +262,7 @@ const Heatwave = ({
   mouseStrength = 1,
   clickWave = true,
   paused = false,
+  fps = 0, // RokaPls: cap the frame rate (0 = no cap)
   dpr,
   className = '',
   ...rest
@@ -293,6 +294,7 @@ const Heatwave = ({
     mouseStrength: clamp(num(mouseStrength, 1), 0, 3),
     clickWave,
     paused,
+    fps,
     dpr
   };
   const settingsRef = useRef(settings);
@@ -462,6 +464,10 @@ const Heatwave = ({
       raf = 0;
       if (!alive || !visible || document.hidden || lost) return;
       const s = settingsRef.current;
+      if (s.fps && last && now - last < 1000 / s.fps - 4) {
+        raf = requestAnimationFrame(frame);
+        return;
+      }
       const dt = last ? Math.min(0.05, (now - last) / 1000) : 0;
       last = now;
       const moving = !s.paused && !reduce;

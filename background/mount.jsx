@@ -12,7 +12,12 @@ export function mountBackground(element) {
       heat={1}
       speed={1}
       mouseInteraction={false}
-      clickWave={true}
+      clickWave={false}
+      intro={false}
+      grain={0}
+      // Kept cheap for phones: drawn tiny (the upscaling is the blur) and only 20 times a second.
+      dpr={0.15}
+      fps={20}
       tilt={1}
       fill={0.25}
     />,
