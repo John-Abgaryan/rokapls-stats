@@ -1,4 +1,5 @@
 import { createStore } from './store.js';
+import { watchText } from './fit.js';
 import { h, toast } from './dom.js';
 import { requireUnlock } from './lock.js';
 import { clearSession } from './auth.js';
@@ -180,4 +181,5 @@ if ('serviceWorker' in navigator && location.protocol === 'https:') {
 }
 
 mountBackground(document.getElementById('background'));
+watchText();
 requireUnlock().then(start);
