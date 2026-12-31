@@ -24,7 +24,7 @@
   color-scheme: dark;
   --bg: #000000;
   --panel: #110e10;
-  --line: #2a2327;
+  --line: rgb(255 255 255 / .8);
   --text: #f8f4f6;
   --muted: #b9b0b5;
   --pink: #e04e62;
@@ -104,9 +104,8 @@ h1, h2, h3 { font-family: var(--display); font-weight: 900; text-transform: uppe
 }
 .btn:active { transform: scale(.97); }
 .btn.primary { background: var(--pink); color: #000; }
-.btn.outline { box-shadow: inset 0 0 0 1.5px var(--line); }
-.btn.ghost { background: var(--panel); }
-.btn.danger { color: var(--pink); box-shadow: inset 0 0 0 1.5px rgb(224 78 98 / .4); width: 100%; }
+.btn.outline, .btn.ghost { background: var(--text); color: #000; }
+.btn.danger { background: var(--text); color: var(--pink); width: 100%; }
 .btn.armed, .btn.danger.armed { background: var(--pink); color: #000; }
 .btn.wide { width: 100%; }
 .link { color: var(--muted); font-size: 13px; text-decoration: underline; text-underline-offset: 3px; min-height: 40px; }
@@ -517,6 +516,11 @@ select.field { color: var(--text); font-weight: 400; letter-spacing: 0; text-tra
 .error { min-height: 20px; color: var(--pink); font-weight: 600; }
 .shake { animation: shake .4s; }
 @keyframes shake { 20% { transform: translateX(-10px); } 40% { transform: translateX(9px); } 60% { transform: translateX(-6px); } 80% { transform: translateX(3px); } }
+
+/* ---------- buttons and lines over the background ---------- */
+.sheet .suggestion, .add-past + .suggest .suggestion { background: var(--text); color: #000; box-shadow: none; }
+.bar { background: rgb(255 255 255 / .22); }
+.grabber { background: rgb(255 255 255 / .35); }
 
 /* ---------- text that must fit (see js/fit.js) ---------- */
 .w-slide > * { max-width: 100%; }
