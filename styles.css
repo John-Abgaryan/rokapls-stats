@@ -27,7 +27,7 @@
   --line: #2a2327;
   --text: #f8f4f6;
   --muted: #8f858a;
-  --pink: #ff1f8f;
+  --pink: #e04e62;
   --display: 'Roka Condensed', 'Arial Narrow', sans-serif;
   --body: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
   --ease: cubic-bezier(.2, .8, .2, 1);
@@ -46,6 +46,7 @@ body {
   overflow-x: hidden;
 }
 body.sheet-open { overflow: hidden; }
+#background { position: fixed; z-index: -1; top: 0; left: 0; right: 0; height: 100vh; height: 100lvh; pointer-events: none; }
 
 button, input { font: inherit; color: inherit; }
 button { background: none; border: 0; cursor: pointer; touch-action: manipulation; -webkit-user-select: none; user-select: none; }
@@ -103,7 +104,7 @@ h1, h2, h3 { font-family: var(--display); font-weight: 900; text-transform: uppe
 .btn.primary { background: var(--pink); color: #000; }
 .btn.outline { box-shadow: inset 0 0 0 1.5px var(--line); }
 .btn.ghost { background: var(--panel); }
-.btn.danger { color: var(--pink); box-shadow: inset 0 0 0 1.5px rgb(255 31 143 / .4); width: 100%; }
+.btn.danger { color: var(--pink); box-shadow: inset 0 0 0 1.5px rgb(224 78 98 / .4); width: 100%; }
 .btn.armed, .btn.danger.armed { background: var(--pink); color: #000; }
 .btn.wide { width: 100%; }
 .link { color: var(--muted); font-size: 13px; text-decoration: underline; text-underline-offset: 3px; min-height: 40px; }
@@ -170,7 +171,12 @@ h1, h2, h3 { font-family: var(--display); font-weight: 900; text-transform: uppe
 .live-head .end { margin-left: auto; min-height: 36px; padding: 0 18px; border-radius: 4px; background: #000; color: var(--pink); font: 800 18px/1 var(--display); text-transform: uppercase; letter-spacing: .06em; }
 @keyframes blink { 50% { opacity: .15; } }
 
-.place { display: flex; align-items: center; gap: 10px; margin-top: 4px; }
+.place { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-top: 4px; }
+.suggest { display: flex; flex-wrap: wrap; gap: 6px; flex-basis: 100%; }
+.suggest:empty { display: none; }
+.suggestion { min-height: 36px; padding: 0 14px; border-radius: 4px; box-shadow: inset 0 0 0 1.5px var(--line); font: 800 18px/1 var(--display); text-transform: uppercase; }
+.live .suggestion { background: #000; color: #fff; box-shadow: none; }
+.live .suggest { margin-bottom: 6px; }
 .place > span { font: 800 16px/1 var(--display); text-transform: uppercase; letter-spacing: .08em; }
 .place input { flex: 1; min-width: 0; min-height: 40px; font-size: 16px; background: none; border: 0; border-bottom: 1.5px solid rgb(0 0 0 / .35); border-radius: 0; }
 .live .place input::placeholder { color: rgb(0 0 0 / .55); }
@@ -342,6 +348,10 @@ h1, h2, h3 { font-family: var(--display); font-weight: 900; text-transform: uppe
 
 /* ---------- stats ---------- */
 
+.wrapped-locked { padding: 16px; border-radius: 6px; box-shadow: inset 0 0 0 1.5px var(--line); }
+.wrapped-locked b { display: block; font: 900 46px/.9 var(--display); text-transform: uppercase; color: var(--muted); }
+.wrapped-locked p { margin-top: 6px; }
+
 .year-tabs { display: flex; gap: 22px; overflow-x: auto; border-bottom: 1.5px solid var(--line); }
 .year-tabs button { flex: none; min-height: 42px; font: 900 24px/1 var(--display); text-transform: uppercase; color: var(--muted); }
 .year-tabs button.on { color: var(--text); box-shadow: inset 0 -3px 0 var(--pink); }
@@ -437,7 +447,9 @@ h1, h2, h3 { font-family: var(--display); font-weight: 900; text-transform: uppe
 .day.today { box-shadow: inset 0 0 0 2px var(--text); }
 .day .who { display: flex; flex-wrap: wrap; gap: 2px; padding-right: 7px; }
 .day .who .pic { width: 7px; height: 7px; border-radius: 1px; box-shadow: 0 0 0 1px #000; }
-.day em { position: absolute; top: 4px; right: 3px; padding: 2px 3px 1px; border-radius: 2px; background: var(--text); color: #000; font: 800 10px/1 var(--display); }
+.day .faces { position: absolute; top: 3px; right: 3px; display: flex; }
+.day .faces .pic + .pic { margin-left: -9px; }
+.pic.face { width: 21px; height: 21px; border-radius: 50%; box-shadow: 0 0 0 1.5px #fff; }
 .day i { position: absolute; right: 4px; bottom: 4px; width: 6px; height: 6px; border-radius: 50%; background: #fff; box-shadow: 0 0 0 1px #000; }
 .birthday { display: flex; align-items: center; gap: 10px; font: 800 22px/1 var(--display); text-transform: uppercase; }
 .birthday-pick { display: grid; grid-template-columns: 1fr 2fr; gap: 8px; }
@@ -490,8 +502,8 @@ select.field { color: var(--text); font-weight: 400; letter-spacing: 0; text-tra
 
 /* ---------- lock screen ---------- */
 
-.lock { position: fixed; inset: 0; z-index: 60; display: flex; flex-direction: column; justify-content: space-between; gap: 24px; overflow-y: auto; padding: calc(env(safe-area-inset-top) + 28px) 22px calc(env(safe-area-inset-bottom) + 28px + var(--kb)); background: #000; transition: transform .5s var(--ease); }
-.lock.out { transform: translateY(-100%); pointer-events: none; }
+.lock { position: fixed; inset: 0; z-index: 60; display: flex; flex-direction: column; justify-content: space-between; gap: 24px; overflow-y: auto; padding: calc(env(safe-area-inset-top) + 28px) 22px calc(env(safe-area-inset-bottom) + 28px + var(--kb)); transition: transform .5s var(--ease), opacity .25s; }
+.lock.out { transform: translateY(-100%); opacity: 0; pointer-events: none; }
 .lock h1 { display: flex; flex-direction: column; font-size: min(38vw, 190px); line-height: .82; }
 .lock h1 > * { animation: wipe-up .7s var(--ease) both; }
 .lock h1 > :nth-child(2) { animation-delay: .08s; }

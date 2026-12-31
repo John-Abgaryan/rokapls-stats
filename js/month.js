@@ -19,3 +19,24 @@ export function shiftMonth(key, by) {
 }
 
 export const birthdaysOn = (friends, day) => friends.filter((f) => !f.archived && f.birthday === day.slice(5));
+
+// Wrapped is only open around the turn of a month: its last days and the first days after it.
+export const WRAP_DAYS_BEFORE = 3;
+export const WRAP_DAYS_AFTER = 3;
+
+const monthLength = (year, month) => new Date(year, month, 0).getDate();
+
+/** The month ("YYYY-MM") whose Wrapped is open on this day, or null. December also opens the year. */
+export function openWrapMonth(day) {
+  const [year, month, date] = day.split('-').map(Number);
+  if (date > monthLength(year, month) - WRAP_DAYS_BEFORE) return day.slice(0, 7);
+  return date <= WRAP_DAYS_AFTER ? shiftMonth(day.slice(0, 7), -1) : null;
+}
+
+/** While Wrapped is closed: the day it next opens. */
+export function nextWrapOpening(day) {
+  const [year, month] = day.split('-').map(Number);
+  return `${day.slice(0, 7)}-${pad(monthLength(year, month) - WRAP_DAYS_BEFORE + 1)}`;
+}
+
+export const monthName = (key) => new Date(`${key}-15`).toLocaleDateString('en-GB', { month: 'long' });

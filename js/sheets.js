@@ -3,6 +3,7 @@
 import { h, openSheet, closeSheet, toast, confirmButton } from './dom.js';
 import { picture, fmtTime, fmtDay, money, parseAmount, ordinal, plural, arrivalRanks, sectionTitle } from './ui.js';
 import { dayKey, timeOnDay } from './store.js';
+import { suggestPlaces } from './places.js';
 
 const sheetHead = (friend, title, note) =>
   h('header', { class: 'sheet-head' },
@@ -208,23 +209,54 @@ export function timeline(ctx, hangout, back) {
     }));
 }
 
+/** A place input that suggests saved places and remembers new ones. Returns [input, suggestions]. */
+export function placeField(ctx, { onInput, ...attributes }) {
+  const chips = h('div', { class: 'suggest' });
+  let hiding;
+  const show = () => {
+    clearTimeout(hiding);
+    chips.replaceChildren(...suggestPlaces(ctx.store.state.places, input.value).map((place) =>
+      h('button', {
+        type: 'button',
+        class: 'suggestion',
+        onMousedown: (e) => e.preventDefault(), // keeps the keyboard open until the tap lands
+        onClick: () => {
+          input.value = place;
+          onInput?.(place);
+          input.blur();
+        },
+      }, place)));
+  };
+  const input = h('input', {
+    type: 'text',
+    maxlength: 40,
+    autocomplete: 'off',
+    autocapitalize: 'words',
+    enterkeyhint: 'done',
+    'aria-label': 'Place',
+    ...attributes,
+    onInput: () => {
+      onInput?.(input.value);
+      show();
+    },
+    onFocus: show,
+    onBlur: () => (hiding = setTimeout(() => chips.replaceChildren(), 150)),
+    onChange: () => {
+      const saved = ctx.store.addPlace(input.value);
+      if (saved && saved !== input.value) {
+        input.value = saved;
+        onInput?.(saved);
+      }
+    },
+    onKeydown: (e) => e.key === 'Enter' && !e.target.form && e.target.blur(),
+  });
+  return [input, chips];
+}
+
 export function placeForm(ctx, hangout) {
-  const places = [...new Set(ctx.store.state.hangouts.map((x) => x.place).filter(Boolean))].slice(-12);
   return h('div', { class: 'place' },
     h('span', { 'aria-hidden': 'true' }, 'Spot'),
-    h('input', {
-      type: 'text',
-      placeholder: 'Where are you?',
-      maxlength: 40,
-      value: hangout.place,
-      list: 'places',
-      enterkeyhint: 'done',
-      'aria-label': 'Place',
-      onInput: (e) => ctx.store.setPlace(hangout.id, e.target.value),
-      onKeydown: (e) => e.key === 'Enter' && e.target.blur(),
-    }),
-    h('datalist', { id: 'places' }, places.map((p) => h('option', { value: p }))),
-  );
+    placeField(ctx, { value: hangout.place, placeholder: 'Where are you?', onInput: (value) => ctx.store.setPlace(hangout.id, value) }));
 }
 
 /** Full view of one hangout from History. */

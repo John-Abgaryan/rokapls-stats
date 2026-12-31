@@ -1,4 +1,4 @@
-// Bundles the React glass bar into vendor/, so the site itself needs no build step.
+// Bundles the React parts (glass bar, background) into vendor/, so the site itself needs no build step.
 import { build } from 'esbuild';
 
 await build({
@@ -11,5 +11,5 @@ await build({
   target: 'safari15',
   define: { 'process.env.NODE_ENV': '"production"' },
   legalComments: 'eof',
-  banner: { js: '/* Includes GlassSurface from React Bits (MIT + Commons Clause), see glass/LICENSE-react-bits.md */' },
+  banner: { js: '/* Includes GlassSurface and Heatwave from React Bits (MIT + Commons Clause), see glass/LICENSE-react-bits.md */' },
 });

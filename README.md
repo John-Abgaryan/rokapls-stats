@@ -21,7 +21,7 @@ under the day the camera says they were taken, or the day you add them from in t
 
 ## Crew pictures
 
-Put one picture per person in the project folder, named after them (`Alex.jpg`), then run
+Put a picture in the project folder, named after the person (`Alex.jpg`), then run
 `node tools/upload-crew.mjs --admin Johnny`. They go to the private gallery server, not to this repository.
 
 ## Gallery
@@ -35,6 +35,7 @@ Put one picture per person in the project folder, named after them (`Alex.jpg`),
 
 - The site is plain HTML, CSS and JavaScript, hosted on GitHub Pages. Only the gallery needs a server.
 - The bottom bar is React Bits `GlassSurface` (`glass/`). After editing it, run `npm run build` and commit `vendor/`.
+- The animated background is React Bits `Heatwave` (`background/`), with its settings in `background/mount.jsx`. It is built the same way.
 - Tests: `npm test`
 - Publish the site: commit and push to `main`.
 - On iPhone, open the site in Safari, then Share → Add to Home Screen.

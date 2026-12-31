@@ -79,6 +79,7 @@ export function renderCalendar(ctx) {
     const cell = (day) => {
       if (!day) return h('span', null);
       const who = came.get(day);
+      const born = birthdaysOn(state.friends, day);
       return h('button', {
         type: 'button',
         class: ['day', who && 'on', day === today && 'today', day > today && 'future'].filter(Boolean).join(' '),
@@ -88,7 +89,7 @@ export function renderCalendar(ctx) {
       },
         h('b', null, String(Number(day.slice(8)))),
         who && h('span', { class: 'who' }, [...who].slice(0, 6).map((id) => picture(ctx.store.friend(id), 'dot'))),
-        birthdaysOn(state.friends, day).length > 0 && h('em', null, 'BD'),
+        born.length > 0 && h('span', { class: 'faces' }, born.slice(0, 2).map((f) => picture(f, 'face'))),
         withPhotos.has(day) && h('i', null));
     };
 
@@ -117,7 +118,7 @@ export function renderCalendar(ctx) {
       h('div', { class: 'month-nav' }, arrow('Previous month', '‹', -1), h('button', { type: 'button', class: 'btn outline', onClick: () => move(today.slice(0, 7)) }, 'Today'), arrow('Next month', '›', 1)),
       h('div', { class: 'weekdays', 'aria-hidden': 'true' }, ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'].map((d) => h('span', null, d))),
       grid,
-      h('p', { class: 'muted small' }, 'Pink means a hangout. BD is a birthday and a white dot means photos.'),
+      h('p', { class: 'muted small' }, 'Pink means a hangout. A face is a birthday and a white dot means photos.'),
       h('section', { class: 'stack' },
         sectionTitle('This month'),
         line('Hangouts', stats.hangoutCount ? plural(stats.hangoutCount, ['time', 'times']) : 'None'),

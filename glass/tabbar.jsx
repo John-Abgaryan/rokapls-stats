@@ -3,6 +3,9 @@
 import { createRoot } from 'react-dom/client';
 import GlassSurface, { GlassLens } from './GlassSurface.jsx';
 
+// Same bundle, so React ships once.
+export { mountBackground } from '../background/mount.jsx';
+
 const ICONS = {
   home: 'M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5Z',
   history: 'M3.5 12a8.5 8.5 0 1 0 2.6-6.1M3.5 3.5v4.2h4.2M12 7.5V12l3.2 2',
@@ -33,7 +36,7 @@ function Bar({ tabs, active, lens, compact, backdrop, onSelect }) {
       className={active < 0 ? 'idle' : ''}
       backdrop={backdrop}
       adaptive={false}
-      tint={compact ? '#ff1f8f' : 'auto'}
+      tint={compact ? '#e04e62' : 'auto'}
       tintOpacity={compact ? 0.24 : 0.55}
       frost={9}
       refraction={1.25}

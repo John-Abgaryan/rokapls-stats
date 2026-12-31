@@ -1,5 +1,7 @@
 // Data model and persistence. No DOM access here, so it can be tested in Node.
 
+import { STARTER_PLACES, cleanPlaces } from './places.js';
+
 export const KEY = 'rokapls:v1';
 /** A "night out" lasts past midnight: anything before this hour belongs to the previous day. */
 export const DAY_START_HOUR = 6;
@@ -40,7 +42,7 @@ export function randomColor(taken = [], random = Math.random) {
   let best = 0;
   let bestGap = -1;
   for (let i = 0; i < 16; i += 1) {
-    const hue = (350 + random() * 320) % 360; // skips 310–350, the theme pink
+    const hue = (12 + random() * 320) % 360; // skips 332–12, the theme pink
     const gap = Math.min(360, ...used.map((u) => Math.min(Math.abs(u - hue), 360 - Math.abs(u - hue))));
     if (gap > bestGap) [best, bestGap] = [hue, gap];
   }
@@ -71,6 +73,7 @@ function emptyState() {
     friends: [],
     actions: STARTER_ACTIONS.map((a) => ({ ...a })),
     hangouts: [],
+    places: [...STARTER_PLACES],
     settings: { lastBackupAt: null },
   };
 }
@@ -127,6 +130,8 @@ export function sanitize(data) {
             ...(isNum(e.amount) && e.amount >= 0 ? { amount: e.amount } : {}),
           })),
       })),
+    // Data saved before places existed gets the starter ones plus wherever the gang has been.
+    places: cleanPlaces(Array.isArray(data.places) ? data.places : [...STARTER_PLACES, ...list(data.hangouts).map((h) => h.place)]),
     settings: {
       lastBackupAt: isNum(data.settings?.lastBackupAt) ? data.settings.lastBackupAt : null,
     },
@@ -177,6 +182,17 @@ export function createStore(storage, now = () => Date.now()) {
       .find((h) => !h.endedAt && h.day === today);
   }
 
+  /** Remembers a place and returns it as saved (so "peponi" becomes "Peponi"). */
+  function addPlace(name, { silent = true } = {}) {
+    const [clean] = cleanPlaces([name]);
+    if (!clean) return null;
+    const existing = state.places.find((p) => p.toLowerCase() === clean.toLowerCase());
+    if (existing) return existing;
+    state.places.push(clean);
+    commit({ silent });
+    return clean;
+  }
+
   function makeHangout(day, place = '', ended = false) {
     const h = { id: uid(), day, place: place.trim().slice(0, 40), createdAt: now(), endedAt: ended ? now() : null, events: [] };
     state.hangouts.push(h);
@@ -197,6 +213,12 @@ export function createStore(storage, now = () => Date.now()) {
     reload() {
       state = load();
       listeners.forEach((fn) => fn());
+    },
+
+    addPlace,
+    removePlace(name) {
+      state.places = state.places.filter((p) => p !== name);
+      commit();
     },
 
     hangout,
@@ -310,7 +332,7 @@ export function createStore(storage, now = () => Date.now()) {
 
     createHangout(day, place) {
       // A hangout added for another day is history, not "live".
-      const h = makeHangout(day, place, day !== dayKey(now()));
+      const h = makeHangout(day, addPlace(place ?? '') ?? '', day !== dayKey(now()));
       commit();
       return h;
     },
@@ -327,6 +349,7 @@ export function createStore(storage, now = () => Date.now()) {
       const h = hangout(id);
       if (!h) return () => {};
       h.endedAt = now();
+      if (h.place) addPlace(h.place);
       commit();
       return () => {
         const target = hangout(id);

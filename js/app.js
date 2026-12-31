@@ -11,7 +11,7 @@ import { renderCrew } from './views/crew.js';
 import { renderGallery } from './views/gallery.js';
 import { renderCalendar } from './views/calendar.js';
 import { createGallery } from './gallery-api.js';
-import { mountTabBar } from '../vendor/tabbar.js';
+import { mountTabBar, mountBackground } from '../vendor/tabbar.js';
 
 /** The bottom bar, the same for everyone. */
 const PAGES = [
@@ -87,7 +87,7 @@ function start({ role, key, token }) {
   function addBar(element, list, compact) {
     const bar = mountTabBar(element, {
       tabs: list.map(({ id, label }) => ({ id, label })),
-      backdrop: main,
+      backdrop: document.getElementById('page'), // the glass shows the background too
       compact,
       onSelect: (index) => ctx.go(list[index].id),
     });
@@ -179,4 +179,5 @@ if ('serviceWorker' in navigator && location.protocol === 'https:') {
   navigator.serviceWorker.register('./sw.js').catch(() => {});
 }
 
+mountBackground(document.getElementById('background'));
 requireUnlock().then(start);

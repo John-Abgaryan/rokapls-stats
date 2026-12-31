@@ -11,7 +11,7 @@ const RAW = `https://raw.githubusercontent.com/${REPO}/${BRANCH}/${FILE}`;
 export const PUBLISH_KEY = 'rokapls:publish';
 
 /** What visitors get: the log, without this phone's own settings. */
-export const snapshot = ({ friends, actions, hangouts }) => JSON.stringify({ version: 1, friends, actions, hangouts });
+export const snapshot = ({ friends, actions, hangouts, places }) => JSON.stringify({ version: 1, friends, actions, hangouts, places });
 
 const isEmpty = (state) => !state.friends.length && !state.hangouts.length;
 const httpError = (status) => Object.assign(new Error(`GitHub answered ${status}`), { status });

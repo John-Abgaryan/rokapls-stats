@@ -1,6 +1,6 @@
 import { h, openSheet, toast } from '../dom.js';
 import { picture, fmtDay, noData, pageTitle, sectionTitle, plural } from '../ui.js';
-import { hangoutSheet } from '../sheets.js';
+import { hangoutSheet, placeField } from '../sheets.js';
 import { firstAndLast } from '../stats.js';
 import { dayKey } from '../store.js';
 
@@ -8,7 +8,7 @@ function addPastSheet(ctx) {
   openSheet(() => {
     const today = dayKey(Date.now());
     const date = h('input', { type: 'date', class: 'field', max: today, value: today, required: true });
-    const place = h('input', { type: 'text', class: 'field', maxlength: 40, placeholder: 'Optional' });
+    const [place, suggestions] = placeField(ctx, { class: 'field', placeholder: 'Optional' });
     return [
       h('header', { class: 'sheet-head' }, h('div', null, h('h2', null, 'Past hangout'), h('p', null, 'For the ones you forgot to log.'))),
       h('form', {
@@ -23,6 +23,7 @@ function addPastSheet(ctx) {
       },
         h('label', { class: 'label' }, 'Date', date),
         h('label', { class: 'label' }, 'Place', place),
+        suggestions,
         h('button', { type: 'submit', class: 'btn primary' }, 'Create')),
     ];
   });

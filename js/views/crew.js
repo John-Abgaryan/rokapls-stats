@@ -1,5 +1,5 @@
 import { h, openSheet, closeSheet, toast, confirmButton } from '../dom.js';
-import { picture, pageTitle, sectionTitle, fmtTime } from '../ui.js';
+import { picture, pageTitle, sectionTitle, fmtTime, plural } from '../ui.js';
 import { dayKey, randomColor } from '../store.js';
 import { addFriendForm } from './home.js';
 import { personFor } from '../people.js';
@@ -102,6 +102,29 @@ const STATUS = {
   conflict: 'This phone and the online stats don’t match (another phone, Safari instead of the app icon, or cleared data). Which should stay?',
 };
 
+/** The saved places that are suggested while typing. */
+function placesSection(ctx) {
+  const { store } = ctx;
+  const input = h('input', { type: 'text', class: 'field', placeholder: 'New place', maxlength: 40, autocapitalize: 'words', 'aria-label': 'New place' });
+  const visits = (name) => store.state.hangouts.filter((x) => x.place.toLowerCase() === name.toLowerCase()).length;
+  return h('section', null,
+    sectionTitle('Places'),
+    h('div', { class: 'list' },
+      store.state.places.map((place) => h('div', { class: 'item' },
+        h('b', null, place),
+        visits(place) > 0 && h('small', { class: 'muted' }, plural(visits(place), ['visit', 'visits'])),
+        confirmButton('Remove', () => store.removePlace(place), 'link'))),
+      h('form', {
+        class: 'add-action add-place',
+        onSubmit: (e) => {
+          e.preventDefault();
+          if (!input.value.trim()) return;
+          if (store.state.places.some((p) => p.toLowerCase() === input.value.trim().toLowerCase())) return toast('Already saved');
+          store.addPlace(input.value, { silent: false });
+        },
+      }, input, h('button', { type: 'submit', class: 'btn primary' }, 'Add'))));
+}
+
 /** Connect this phone once, then every change is published for visitors. */
 function shareSection(ctx) {
   const { publisher } = ctx;
@@ -191,6 +214,8 @@ export function renderCrew(ctx) {
             if (!store.addAction(actionLabel.value)) toast('That one already exists');
           },
         }, actionLabel, h('button', { type: 'submit', class: 'btn primary' }, 'Add')))),
+
+    placesSection(ctx),
 
     shareSection(ctx),
 

@@ -1,5 +1,7 @@
 import { h, openSheet, countUp } from '../dom.js';
-import { picture, money, duration, plural, noData, pageTitle, sectionTitle, WEEKDAYS } from '../ui.js';
+import { picture, money, duration, plural, noData, pageTitle, sectionTitle, fmtDay, WEEKDAYS } from '../ui.js';
+import { openWrapMonth, nextWrapOpening, monthName } from '../month.js';
+import { dayKey } from '../store.js';
 import { computeStats, yearsWithData } from '../stats.js';
 import { personFor } from '../people.js';
 import { openWrapped } from './wrapped.js';
@@ -39,6 +41,28 @@ function friendStats(ctx, p, stats) {
   });
 }
 
+/** The Wrapped cards that can be played today, or a note on when the next one opens. */
+function wrappedCards(ctx) {
+  const today = dayKey(Date.now());
+  const month = openWrapMonth(today);
+  const closed = (text) => h('div', { class: 'wrapped-locked' }, h('b', null, 'Wrapped'), h('p', null, text));
+  if (!month) {
+    const opens = nextWrapOpening(today);
+    return closed(`Locked. ${monthName(opens.slice(0, 7))}’s opens on ${fmtDay(opens, { day: 'numeric', month: 'long' })}.`);
+  }
+  const periods = [[month, monthName(month)]];
+  if (month.endsWith('-12')) periods.push([Number(month.slice(0, 4)), month.slice(0, 4)]);
+  const cards = periods.flatMap(([period, label]) => {
+    const stats = computeStats(ctx.store.state, period);
+    if (!stats.hangoutCount) return [];
+    return [h('button', { type: 'button', class: 'wrapped-hero', onClick: () => openWrapped(ctx, stats, label) },
+      h('small', null, `RokaPls ${label}`),
+      h('b', null, 'Wrapped'),
+      h('span', null, 'Play it'))];
+  });
+  return cards.length ? h('div', { class: 'stack' }, cards) : closed(`Nothing to wrap for ${monthName(month)} yet.`);
+}
+
 export function renderStats(ctx) {
   const { store } = ctx;
   const years = yearsWithData(store.state);
@@ -49,7 +73,6 @@ export function renderStats(ctx) {
   if (!years.length) return [header, noData(ctx, 'No stats yet', 'Log your first hangout and the numbers appear here.')];
 
   const stats = computeStats(store.state, year);
-  const label = year ?? 'All time';
 
   const yearTabs = h('div', { class: 'year-tabs' }, [...years, null].map((y) => h('button', {
     type: 'button',
@@ -92,10 +115,7 @@ export function renderStats(ctx) {
   return [
     header,
     yearTabs,
-    h('button', { type: 'button', class: 'wrapped-hero', onClick: () => openWrapped(ctx, stats, label) },
-      h('small', null, `RokaPls ${label}`),
-      h('b', null, 'Wrapped'),
-      h('span', null, 'Play it')),
+    wrappedCards(ctx),
     h('div', { class: 'numbers' },
       number(stats.hangoutCount, stats.hangoutCount === 1 ? 'hangout' : 'hangouts'),
       number(stats.weekStreak, 'week streak (best)'),
