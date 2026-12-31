@@ -104,3 +104,11 @@ test('changing passwords keeps the stats key and needs the current admin passwor
   assert.equal(await galleryToken('pals'), await galleryToken('pals'));
   assert.notEqual(await galleryToken('pals'), await galleryToken('pals2'));
 });
+
+test('the Wrapped song is only for people with a password', async () => {
+  const env = server();
+  await assert.rejects(client(env, 'view').music(), /404/);
+  await env.BUCKET.put('music/wrapped.mp3', 'la la');
+  assert.equal(await (await client(env, 'view').music()).text(), 'la la');
+  await assert.rejects(client(env, 'guess').music(), /401/);
+});

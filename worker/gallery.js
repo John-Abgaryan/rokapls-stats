@@ -136,6 +136,13 @@ async function route(request, env, url) {
     return object ? new Response(object.body, { headers: { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' } }) : json({ people: [] });
   }
 
+  // The Wrapped song, uploaded with `wrangler r2 object put`. It stays out of the public repository.
+  if (url.pathname === '/music' && request.method === 'GET') {
+    const object = await env.BUCKET.get('music/wrapped.mp3');
+    if (!object) return json({ error: 'No song' }, 404);
+    return new Response(object.body, { headers: { 'Content-Type': 'audio/mpeg', 'Cache-Control': 'private, max-age=86400', 'X-Content-Type-Options': 'nosniff' } });
+  }
+
   if (url.pathname === '/photos' && request.method === 'GET') {
     const { data } = await readIndex(env);
     return json({ photos: data.photos, used: usedBytes(data.photos), limit: LIMIT_BYTES, canEdit: role === 'admin', ticket: await makeTicket(env) });

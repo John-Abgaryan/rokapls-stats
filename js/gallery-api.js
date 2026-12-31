@@ -16,6 +16,11 @@ export function createGallery(token, { url = GALLERY_URL, fetch = (...args) => g
   return {
     list: () => call('/photos'),
     crew: () => call('/crew'),
+    async music() {
+      const response = await fetch(`${url}/music`, { headers: { Authorization: `Bearer ${token}` }, cache: 'default' });
+      if (!response.ok) throw new Error(`Server answered ${response.status}`);
+      return response.blob();
+    },
     upload({ full, thumb, width, height, day }) {
       const form = new FormData();
       form.append('full', full, 'full.jpg');

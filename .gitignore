@@ -6,3 +6,5 @@ node_modules/
 /*.png
 /*.webp
 /*.heic
+# songs stay off the public repository too
+*.mp3

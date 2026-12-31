@@ -4,6 +4,7 @@ import { picture, money, duration, plural, awardValue, fmtDay, fmtTime, icon, WE
 import { computeStats } from '../stats.js';
 import { monthGrid, shiftMonth, monthName } from '../month.js';
 import { library, photoDay } from '../photos.js';
+import { createSong } from '../music.js';
 import { shape, confetti } from './wrapped-art.js';
 
 const SLIDE_MS = 6000;
@@ -311,12 +312,17 @@ export function openWrapped(ctx, { state, period, label }) {
   let downAt = 0;
   const slides = buildSlides({ ctx, state, period, label, replay: () => {
     setPaused(false);
+    song.restart();
     show(0);
   } });
+  const song = createSong(ctx); // opened by a tap, so it may start right away
   const bars = h('div', { class: 'w-bars' }, slides.map(() => h('span', null, h('i'))));
   const layers = h('div', { class: 'w-layers' });
+  const onVisibility = () => (document.hidden ? song.pause() : !paused && song.play());
   const close = () => {
     cancelAnimationFrame(frame);
+    document.removeEventListener('visibilitychange', onVisibility);
+    song.stop();
     document.body.classList.remove('sheet-open', 'wrapped-open');
     root.classList.add('closing');
     setTimeout(() => root.remove(), 300);
@@ -324,12 +330,24 @@ export function openWrapped(ctx, { state, period, label }) {
   const pause = h('button', { type: 'button', class: 'w-pause', 'aria-label': 'Pause', onClick: () => setPaused(!paused) }, icon('pause'));
   function setPaused(value) {
     paused = value;
+    if (paused) song.pause();
+    else song.play();
     pause.replaceChildren(icon(paused ? 'play' : 'pause'));
     pause.setAttribute('aria-label', paused ? 'Play' : 'Pause');
   }
+  const mute = h('button', {
+    type: 'button',
+    class: 'w-mute',
+    'aria-label': 'Mute',
+    onClick: () => {
+      const muted = song.toggleMute();
+      mute.replaceChildren(icon(muted ? 'muted' : 'sound'));
+      mute.setAttribute('aria-label', muted ? 'Unmute' : 'Mute');
+    },
+  }, icon('sound'));
   const root = h('div', { class: 'wrapped', role: 'dialog', 'aria-label': 'Wrapped' },
     layers,
-    h('div', { class: 'w-chrome' }, bars, h('div', { class: 'w-controls' }, pause, h('button', { type: 'button', class: 'w-close', 'aria-label': 'Close', onClick: close }, icon('close')))));
+    h('div', { class: 'w-chrome' }, bars, h('div', { class: 'w-controls' }, mute, pause, h('button', { type: 'button', class: 'w-close', 'aria-label': 'Close', onClick: close }, icon('close')))));
 
   function show(i) {
     index = i;
@@ -370,10 +388,12 @@ export function openWrapped(ctx, { state, period, label }) {
   root.addEventListener('pointerup', (e) => {
     held = false;
     if (e.target.closest('button') || performance.now() - downAt > 350) return;
+    if (!paused) song.play();
     if (e.clientX < innerWidth * 0.3) show(Math.max(0, index - 1));
     else if (index < slides.length - 1) show(index + 1);
   });
 
+  document.addEventListener('visibilitychange', onVisibility);
   document.querySelector('.toast')?.remove();
   document.body.append(root);
   document.body.classList.add('sheet-open', 'wrapped-open');

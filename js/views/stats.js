@@ -7,6 +7,7 @@ import { personFor } from '../people.js';
 import { openWrapped } from './wrapped.js';
 import { demoWrapped } from './wrapped-demo.js';
 import { loadPhotos } from '../photos.js';
+import { loadMusic } from '../music.js';
 
 let mode = 'month'; // 'month', 'year' or 'all'
 const chosen = { month: null, year: null };
@@ -46,7 +47,9 @@ function friendStats(ctx, p, stats) {
 
 /** Add ?preview to the address to look at Wrapped on any day, filled with made-up numbers. */
 function previewButton(ctx) {
-  return new URLSearchParams(location.search).has('preview') && h('button', {
+  if (!new URLSearchParams(location.search).has('preview')) return null;
+  loadMusic(ctx);
+  return h('button', {
     type: 'button',
     class: 'btn outline wide',
     onClick: () => openWrapped(ctx, demoWrapped(ctx.store.state.friends)),
@@ -72,7 +75,10 @@ function wrappedCards(ctx) {
       h('b', null, 'Wrapped'),
       h('span', { role: 'img', 'aria-label': 'Play' }, icon('play')))];
   });
-  if (cards.length) loadPhotos(ctx); // so the photo slide is ready when Play is tapped
+  if (cards.length) {
+    loadPhotos(ctx); // so the photo slide and the song are ready when Play is tapped
+    loadMusic(ctx);
+  }
   return cards.length ? h('div', { class: 'stack' }, cards) : closed(`Nothing to wrap for ${monthName(month)} yet.`);
 }
 
