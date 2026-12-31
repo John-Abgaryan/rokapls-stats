@@ -27,7 +27,8 @@ body.wrapped-open #background { display: none; }
 .w-bars { display: flex; gap: 3px; }
 .w-bars span { flex: 1; height: 3px; overflow: hidden; background: rgb(128 128 128 / .4); }
 .w-bars i { display: block; height: 100%; background: currentColor; transform: scaleX(0); transform-origin: left; }
-.w-close { align-self: flex-end; min-height: 44px; padding: 0 2px; font: 800 18px/1 var(--display); text-transform: uppercase; }
+.w-controls { display: flex; justify-content: flex-end; gap: 10px; }
+.w-controls button { min-width: 56px; min-height: 44px; padding: 0 2px; font: 800 18px/1 var(--display); text-transform: uppercase; }
 
 .w-layer { position: absolute; inset: 0; overflow: hidden; background: var(--w-bg); color: var(--w-ink); padding: calc(env(safe-area-inset-top) + 66px) 18px calc(env(safe-area-inset-bottom) + 24px); }
 .w-layer.in-circle { animation: w-circle .6s var(--ease) both; }

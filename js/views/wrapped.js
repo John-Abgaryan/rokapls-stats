@@ -307,8 +307,12 @@ export function openWrapped(ctx, { state, period, label }) {
   let last = null;
   let frame = 0;
   let held = false;
+  let paused = false;
   let downAt = 0;
-  const slides = buildSlides({ ctx, state, period, label, replay: () => show(0) });
+  const slides = buildSlides({ ctx, state, period, label, replay: () => {
+    setPaused(false);
+    show(0);
+  } });
   const bars = h('div', { class: 'w-bars' }, slides.map(() => h('span', null, h('i'))));
   const layers = h('div', { class: 'w-layers' });
   const close = () => {
@@ -317,9 +321,14 @@ export function openWrapped(ctx, { state, period, label }) {
     root.classList.add('closing');
     setTimeout(() => root.remove(), 300);
   };
+  const pause = h('button', { type: 'button', class: 'w-pause', onClick: () => setPaused(!paused) }, 'Pause');
+  function setPaused(value) {
+    paused = value;
+    pause.textContent = paused ? 'Play' : 'Pause';
+  }
   const root = h('div', { class: 'wrapped', role: 'dialog', 'aria-label': 'Wrapped' },
     layers,
-    h('div', { class: 'w-chrome' }, bars, h('button', { type: 'button', class: 'w-close', onClick: close }, 'Close')));
+    h('div', { class: 'w-chrome' }, bars, h('div', { class: 'w-controls' }, pause, h('button', { type: 'button', class: 'w-close', onClick: close }, 'Close'))));
 
   function show(i) {
     index = i;
@@ -345,7 +354,7 @@ export function openWrapped(ctx, { state, period, label }) {
     const slide = slides[index];
     const ms = slide.ms ?? SLIDE_MS;
     const stays = slide.hold || index === slides.length - 1;
-    if (last !== null && !held && !reducedMotion()) elapsed += t - last;
+    if (last !== null && !held && !paused && !reducedMotion()) elapsed += t - last;
     last = t;
     bars.children[index].firstChild.style.setProperty('transform', `scaleX(${stays ? 1 : Math.min(1, elapsed / ms)})`);
     if (!stays && elapsed >= ms) show(index + 1);
