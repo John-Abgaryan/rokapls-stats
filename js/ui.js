@@ -68,6 +68,7 @@ const ICONS = {
   play: 'M8 5L19 12L8 19Z',
   replay: 'M4.5 12A7.5 7.5 0 1 0 7 6.4M6.5 2.5V7H11',
   back: 'M15 5L8 12L15 19',
+  forward: 'M9 5L16 12L9 19',
 };
 
 /** A drawn icon in the current text color. Give the button around it an aria-label. */

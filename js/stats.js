@@ -36,6 +36,11 @@ export function yearsWithData(state) {
   return [...years].sort((a, b) => b - a);
 }
 
+/** The months ("YYYY-MM") with at least one hangout, oldest first. */
+export function monthsWithData(state) {
+  return [...new Set(state.hangouts.filter((h) => h.events.length).map((h) => h.day.slice(0, 7)))].sort();
+}
+
 /** Longest run of consecutive weeks (Monday-based) with at least one hangout. */
 function weekStreak(days) {
   // Day 0 (1970-01-01) was a Thursday, so +3 aligns weeks to Monday.

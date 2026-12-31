@@ -2,13 +2,14 @@ import { h, openSheet, countUp } from '../dom.js';
 import { picture, money, duration, awardValue, noData, pageTitle, sectionTitle, fmtDay, icon, WEEKDAYS } from '../ui.js';
 import { openWrapMonth, nextWrapOpening, monthName } from '../month.js';
 import { dayKey } from '../store.js';
-import { computeStats, yearsWithData } from '../stats.js';
+import { computeStats, yearsWithData, monthsWithData } from '../stats.js';
 import { personFor } from '../people.js';
 import { openWrapped } from './wrapped.js';
 import { demoWrapped } from './wrapped-demo.js';
 import { loadPhotos } from '../photos.js';
 
-let year; // undefined = not chosen yet, null = all time
+let mode = 'month'; // 'month', 'year' or 'all'
+const chosen = { month: null, year: null };
 let metric = 'attended';
 
 const METRICS = [
@@ -95,26 +96,48 @@ function allAwards(ctx, awards, period) {
   ]);
 }
 
+const MODES = [['month', 'Month'], ['year', 'Year'], ['all', 'All time']];
+
+/** Month, Year or All time, with arrows to step through the ones that have hangouts. */
+function periodPicker(ctx, list, label) {
+  const at = list.indexOf(chosen[mode]);
+  const arrow = (name, text, to) => h('button', {
+    type: 'button',
+    class: 'btn outline',
+    'aria-label': text,
+    disabled: to < 0 || to >= list.length,
+    onClick: () => {
+      chosen[mode] = list[to];
+      ctx.refresh(false);
+    },
+  }, icon(name));
+  return h('div', { class: 'period' },
+    h('div', { class: 'segmented' }, MODES.map(([id, text]) => h('button', {
+      type: 'button',
+      class: mode === id ? 'on' : '',
+      onClick: () => {
+        mode = id;
+        ctx.refresh(true);
+      },
+    }, text))),
+    mode !== 'all' && h('div', { class: 'month-nav' },
+      arrow('back', `Previous ${mode}`, at - 1),
+      h('h2', { class: 'period-name' }, label),
+      arrow('forward', `Next ${mode}`, at + 1)));
+}
+
 export function renderStats(ctx) {
   const { store } = ctx;
   const years = yearsWithData(store.state);
-  if (year === undefined) year = years[0] ?? null;
-  if (year !== null && !years.includes(year)) year = years[0] ?? null;
-
   const header = pageTitle('Stats');
   if (!years.length) return [header, previewButton(ctx), noData(ctx, 'No stats yet', 'Log your first hangout and the numbers appear here.')];
 
-  const stats = computeStats(store.state, year);
-
-  const yearTabs = h('div', { class: 'year-tabs' }, [...years, null].map((y) => h('button', {
-    type: 'button',
-    class: year === y ? 'on' : '',
-    onClick: () => {
-      year = y;
-      ctx.refresh(true);
-    },
-  }, y ?? 'All time')));
-
+  // Oldest first, so the left arrow goes back in time. Starts on the newest.
+  const list = mode === 'month' ? monthsWithData(store.state) : mode === 'year' ? [...years].reverse() : [];
+  if (list.length && !list.includes(chosen[mode])) chosen[mode] = list[list.length - 1];
+  const period = mode === 'all' ? null : chosen[mode];
+  const label = mode === 'month' ? `${monthName(period)} ${period.slice(0, 4)}` : String(period ?? 'All time');
+  const stats = computeStats(store.state, period);
   const number = (value, text, format) => h('div', { class: 'number' }, countUp(h('b'), value, format), h('span', null, text));
 
   const board = h('div', { class: 'board' });
@@ -146,19 +169,19 @@ export function renderStats(ctx) {
 
   return [
     header,
-    yearTabs,
-    previewButton(ctx),
-    wrappedCards(ctx),
+    periodPicker(ctx, list, label),
     h('div', { class: 'numbers' },
       number(stats.hangoutCount, stats.hangoutCount === 1 ? 'hangout' : 'hangouts'),
       number(stats.weekStreak, 'week streak (best)'),
       stats.totalPaid > 0 ? number(stats.totalPaid, 'paid in total', (n) => money(n === stats.totalPaid ? n : Math.round(n))) : number(stats.paymentsCount, 'payments'),
       h('div', { class: 'number' }, h('b', null, stats.topWeekday === null ? '–' : WEEKDAYS[stats.topWeekday].slice(0, 3)), h('span', null, 'favourite day'))),
     stats.topPlace && h('p', { class: 'spot-line' }, h('span', null, 'Favourite spot'), h('b', null, `${stats.topPlace.place} · ${stats.topPlace.count}×`)),
+    previewButton(ctx),
+    wrappedCards(ctx),
     stats.awards.length > 0 && h('section', { class: 'block' },
       sectionTitle('Awards'),
       awardList(store, stats.awards.slice(0, AWARDS_SHOWN)),
-      stats.awards.length > AWARDS_SHOWN && h('button', { type: 'button', class: 'btn outline wide show-all', onClick: () => allAwards(ctx, stats.awards, year ?? 'All time') }, 'Show all')),
+      stats.awards.length > AWARDS_SHOWN && h('button', { type: 'button', class: 'btn outline wide show-all', onClick: () => allAwards(ctx, stats.awards, label) }, 'Show all')),
     h('section', { class: 'block' }, sectionTitle('Leaderboard', h('span', null, 'tap for details')), board),
   ];
 }
