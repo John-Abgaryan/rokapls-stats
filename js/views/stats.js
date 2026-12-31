@@ -135,15 +135,15 @@ export function renderStats(ctx) {
       stats.totalPaid > 0 ? number(stats.totalPaid, 'paid in total', (n) => money(n === stats.totalPaid ? n : Math.round(n))) : number(stats.paymentsCount, 'payments'),
       h('div', { class: 'number' }, h('b', null, stats.topWeekday === null ? '–' : WEEKDAYS[stats.topWeekday].slice(0, 3)), h('span', null, 'favourite day'))),
     stats.topPlace && h('p', { class: 'spot-line' }, h('span', null, 'Favourite spot'), h('b', null, `${stats.topPlace.place} · ${stats.topPlace.count}×`)),
-    stats.awards.length > 0 && h('section', null,
+    stats.awards.length > 0 && h('section', { class: 'block' },
       sectionTitle('Awards'),
       h('div', { class: 'awards' }, stats.awards.map((a, i) => {
         const winners = a.ids.map((id) => store.friend(id)).filter(Boolean);
         return h('div', { class: 'award', style: { '--i': Math.min(i, 8) } },
           h('small', null, a.title),
-          h('b', null, winners.map((f) => f.name).join(' & ')),
-          h('span', null, awardValue(a)));
+          h('div', { class: 'winners' }, winners.map((f) => h('span', null, picture(f, 'sm'), h('b', null, f.name)))),
+          h('span', { class: 'value' }, awardValue(a)));
       }))),
-    h('section', null, sectionTitle('Leaderboard', h('span', null, 'tap for details')), board),
+    h('section', { class: 'block' }, sectionTitle('Leaderboard', h('span', null, 'tap for details')), board),
   ];
 }

@@ -367,10 +367,15 @@ h1, h2, h3 { font-family: var(--display); font-weight: 900; text-transform: uppe
 .spot-line span { color: var(--muted); }
 .spot-line b { font: 900 26px/1 var(--display); text-transform: uppercase; text-align: right; }
 
-.award { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: end; column-gap: 12px; padding: 10px 0; border-bottom: 1px solid var(--line); }
+/* Extra air between the parts of the Stats page. */
+.block, .numbers, .spot-line { margin-top: 18px; }
+.award { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: end; column-gap: 12px; row-gap: 10px; padding: 18px 0; border-bottom: 1px solid var(--line); }
 .award small { grid-column: 1 / -1; color: var(--pink); font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: .1em; }
-.award b { font: 900 36px/1 var(--display); text-transform: uppercase; }
-.award span { color: var(--muted); font-size: 13px; padding-bottom: 3px; }
+.winners { display: flex; flex-wrap: wrap; gap: 10px 16px; min-width: 0; }
+.winners > span { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.winners .pic.sm { width: 34px; height: 34px; border-radius: 50%; }
+.award b { min-width: 0; overflow: hidden; white-space: nowrap; font: 900 30px/1 var(--display); text-transform: uppercase; }
+.award .value { color: var(--muted); font-size: 13px; padding-bottom: 8px; }
 .view.enter .award { animation: slide-in .45s var(--ease) both; animation-delay: calc(var(--i) * 45ms + .2s); }
 
 .board { display: flex; flex-direction: column; }
