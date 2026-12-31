@@ -22,7 +22,10 @@
 
 :root {
   color-scheme: dark;
-  --bg: #000000;
+  --bg: #353037;
+  /* Background snow: how soft and how bright (0 to 1). */
+  --snow-blur: 1px;
+  --snow-strength: .65;
   --panel: #110e10;
   --line: rgb(255 255 255 / .8);
   --text: #f8f4f6;
@@ -47,9 +50,8 @@ body {
 }
 body.sheet-open { overflow: hidden; }
 #background { position: fixed; z-index: -1; top: 0; left: 0; right: 0; height: 100vh; height: 100lvh; pointer-events: none; }
-/* Snow is drawn one canvas pixel per snow pixel, so scale it up without smoothing. The dim keeps text readable. */
-#background canvas { image-rendering: pixelated; }
-#background::after { content: ''; position: absolute; inset: 0; background: rgb(0 0 0 / .35); }
+/* Snow is drawn one canvas pixel per snow pixel, so scale it up without smoothing. Lower strength keeps text readable. */
+#background canvas { image-rendering: pixelated; filter: blur(var(--snow-blur)); opacity: var(--snow-strength); }
 
 button, input { font: inherit; color: inherit; }
 button { background: none; border: 0; cursor: pointer; touch-action: manipulation; -webkit-user-select: none; user-select: none; }
