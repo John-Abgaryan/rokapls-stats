@@ -38,6 +38,14 @@ export const duration = (mins) => (mins < 60 ? `${mins}m` : `${Math.floor(mins /
 
 export const plural = (n, [one, many]) => `${n} ${n === 1 ? one : many}`;
 
+/** An award's number, in words. */
+export function awardValue({ kind, value, unit }) {
+  if (kind === 'money') return money(value);
+  if (kind === 'time') return `${duration(value)} out`;
+  if (kind === 'late') return value ? `${duration(value)} behind on average` : 'Always right on time';
+  return plural(value, unit);
+}
+
 /** A friend's picture, or their color if there is none. */
 export function picture(friend, size = 'md') {
   const src = pictureFor(friend);

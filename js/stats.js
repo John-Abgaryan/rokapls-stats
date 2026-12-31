@@ -1,6 +1,6 @@
 // Pure functions that turn the raw log into stats and awards.
 
-import { BUILTIN_ACTIONS } from './store.js';
+import { BUILTIN_ACTIONS, DAY_START_HOUR } from './store.js';
 
 const minute = (ts) => Math.floor(ts / 60000);
 const DAY_MS = 86400000;
@@ -62,6 +62,7 @@ export function computeStats(state, year = null) {
         attended: 0, firstIn: 0, lastIn: 0, firstOut: 0, lastOut: 0,
         ideas: 0, payments: 0, paidTotal: 0,
         lateSum: 0, lateCount: 0, staySum: 0, stayCount: 0,
+        biggestBill: 0, run: 0, streak: 0, afterMidnight: 0, weeknights: 0, visited: new Set(),
         custom: {},
       },
     ]),
@@ -72,8 +73,14 @@ export function computeStats(state, year = null) {
   const duos = new Map();
   let totalPaid = 0;
   let paymentsCount = 0;
+  let totalMinutes = 0;
+  let longest = null; // longest night out
+  let turnout = null; // most people in one night
+  let bill = null; // biggest single payment
+  let latest = null; // latest anyone went home
 
-  for (const h of hangouts) {
+  const ordered = [...hangouts].sort((a, b) => a.day.localeCompare(b.day) || a.createdAt - b.createdAt);
+  for (const h of ordered) {
     const [y, m, d] = h.day.split('-').map(Number);
     weekdays[new Date(y, m - 1, d).getDay()] += 1;
 
@@ -97,6 +104,8 @@ export function computeStats(state, year = null) {
         p.paidTotal += e.amount ?? 0;
         paymentsCount += 1;
         totalPaid += e.amount ?? 0;
+        p.biggestBill = Math.max(p.biggestBill, e.amount ?? 0);
+        if (e.amount > (bill?.amount ?? 0)) bill = { amount: e.amount, friendId: e.friendId, day: h.day };
       } else if (e.type !== 'left') {
         p.custom[e.type] = (p.custom[e.type] ?? 0) + 1;
       }
@@ -118,9 +127,18 @@ export function computeStats(state, year = null) {
       }
     }
 
+    let lastLeft = 0;
     for (const e of h.events) {
       if (e.type !== 'left') continue;
       const p = people.get(e.friendId);
+      if (p) {
+        const clock = new Date(e.at);
+        if (clock.getHours() < DAY_START_HOUR) p.afterMidnight += 1;
+        // Minutes since the night began, so 02:00 counts as later than 23:00.
+        const night = (clock.getHours() * 60 + clock.getMinutes() - DAY_START_HOUR * 60 + 1440) % 1440;
+        if (night > (latest?.night ?? -1)) latest = { night, at: e.at, friendId: e.friendId, day: h.day };
+        lastLeft = Math.max(lastLeft, e.at);
+      }
       const at = arrivals.get(e.friendId);
       if (p && at !== undefined && e.at > at) {
         p.staySum += (e.at - at) / 60000;
@@ -128,8 +146,25 @@ export function computeStats(state, year = null) {
       }
     }
 
-    present.forEach((id) => (people.get(id).attended += 1));
+    const minutes = arrivals.size && lastLeft ? Math.round((lastLeft - Math.min(...arrivals.values())) / 60000) : 0;
+    if (minutes > 0 && minutes < 1440) {
+      totalMinutes += minutes;
+      if (minutes > (longest?.minutes ?? 0)) longest = { day: h.day, minutes, places: h.places };
+    }
+    const weeknight = [1, 2, 3, 4].includes(new Date(y, m - 1, d).getDay());
+    for (const p of people.values()) {
+      p.run = present.has(p.id) ? p.run + 1 : 0;
+      p.streak = Math.max(p.streak, p.run);
+    }
+    present.forEach((id) => {
+      const p = people.get(id);
+      p.attended += 1;
+      if (weeknight) p.weeknights += 1;
+      h.places.forEach((place) => p.visited.add(place.toLowerCase()));
+    });
+
     const ids = [...present].sort();
+    if (ids.length > (turnout?.ids.length ?? 0)) turnout = { day: h.day, ids, places: h.places };
     for (let i = 0; i < ids.length; i += 1) {
       for (let j = i + 1; j < ids.length; j += 1) {
         const key = `${ids[i]}|${ids[j]}`;
@@ -142,15 +177,19 @@ export function computeStats(state, year = null) {
     .map((p) => ({
       ...p,
       rate: hangouts.length ? p.attended / hangouts.length : 0,
+      missed: hangouts.length - p.attended,
+      spots: p.visited.size,
       avgLate: p.lateCount ? Math.round(p.lateSum / p.lateCount) : null,
       avgStay: p.stayCount ? Math.round(p.staySum / p.stayCount) : null,
     }))
     .filter((p) => !p.archived || p.attended || p.ideas || Object.keys(p.custom).length);
 
-  let topDuo = null;
-  for (const [key, count] of duos) {
-    if (count > (topDuo?.count ?? 1)) topDuo = { ids: key.split('|'), count };
-  }
+  // Pairs who were out together at least twice, closest first.
+  const pairs = [...duos]
+    .filter(([, count]) => count > 1)
+    .sort((a, b) => b[1] - a[1])
+    .map(([key, count]) => ({ ids: key.split('|'), count }));
+  const rankedPlaces = [...places.values()].sort((a, b) => b.count - a.count);
 
   const bestWeekday = Math.max(...weekdays);
 
@@ -160,37 +199,66 @@ export function computeStats(state, year = null) {
     paymentsCount,
     topWeekday: bestWeekday ? weekdays.indexOf(bestWeekday) : null,
     weekStreak: weekStreak(hangouts.map((h) => h.day)),
-    topPlace: [...places.values()].sort((a, b) => b.count - a.count)[0] ?? null,
-    topDuo,
+    topPlace: rankedPlaces[0] ?? null,
+    topDuo: pairs[0] ?? null,
+    places: rankedPlaces,
+    duos: pairs.slice(0, 3),
+    days: ordered.map((h) => h.day),
+    weekdays,
+    totalMinutes,
+    longest,
+    turnout,
+    bill,
+    latest,
     friends,
     awards: awards(friends, totalPaid > 0),
   };
 }
 
+// `low` means the smallest number wins, `contested` needs two people with different numbers,
+// `min` is the least that earns it. `get` returns null for someone who is not in the running.
 const AWARDS = [
-  { key: 'attended', title: 'Always There', unit: ['hangout', 'hangouts'], get: (p) => p.attended },
-  { key: 'firstIn', title: 'Early Bird', unit: ['time first', 'times first'], get: (p) => p.firstIn },
-  { key: 'lastIn', title: 'Fashionably Late', unit: ['time last', 'times last'], get: (p) => p.lastIn },
-  { key: 'ideas', title: 'The Mastermind', unit: ['idea', 'ideas'], get: (p) => p.ideas },
-  { key: 'bank', title: 'The Bank', unit: ['payment', 'payments'], get: (p) => p.payments },
-  { key: 'lastOut', title: 'Night Owl', unit: ['time last out', 'times last out'], get: (p) => p.lastOut },
-  { key: 'firstOut', title: 'Irish Goodbye', unit: ['early exit', 'early exits'], get: (p) => p.firstOut },
-  { key: 'drove', title: 'The Driver', unit: ['ride', 'rides'], get: (p) => p.custom.drove ?? 0 },
-  { key: 'bailed', title: 'The Flake', unit: ['bail', 'bails'], get: (p) => p.custom.bailed ?? 0 },
+  { key: 'attended', title: 'Always There', about: 'Came to the most hangouts', unit: ['hangout', 'hangouts'], get: (p) => p.attended },
+  { key: 'firstIn', title: 'Early Bird', about: 'Arrived first the most', unit: ['time first', 'times first'], get: (p) => p.firstIn },
+  { key: 'lastIn', title: 'Fashionably Late', about: 'Arrived last the most', unit: ['time last', 'times last'], get: (p) => p.lastIn },
+  { key: 'punctual', title: 'Clockwork', about: 'Closest behind the first one in', kind: 'late', low: true, contested: true, get: (p) => (p.lateCount > 1 ? p.avgLate : null) },
+  { key: 'slowpoke', title: 'Slowpoke', about: 'Keeps everyone waiting', kind: 'late', contested: true, get: (p) => (p.lateCount > 1 ? p.avgLate : null) },
+  { key: 'ideas', title: 'The Mastermind', about: 'Had the most ideas', unit: ['idea', 'ideas'], get: (p) => p.ideas },
+  { key: 'bank', title: 'The Bank', about: 'Paid the most', unit: ['payment', 'payments'], get: (p) => p.payments },
+  { key: 'bigbill', title: 'Big Spender', about: 'Paid the biggest single bill', kind: 'money', get: (p) => p.biggestBill },
+  { key: 'streak', title: 'On A Roll', about: 'Longest run without missing one', unit: ['in a row', 'in a row'], min: 3, get: (p) => p.streak },
+  { key: 'marathon', title: 'The Marathon', about: 'Spent the most time out', kind: 'time', get: (p) => Math.round(p.staySum) },
+  { key: 'lastOut', title: 'Night Owl', about: 'Left last the most', unit: ['time last out', 'times last out'], get: (p) => p.lastOut },
+  { key: 'vampire', title: 'Vampire', about: 'Still out after midnight the most', unit: ['late night', 'late nights'], get: (p) => p.afterMidnight },
+  { key: 'firstOut', title: 'Irish Goodbye', about: 'Left first the most', unit: ['early exit', 'early exits'], get: (p) => p.firstOut },
+  { key: 'explorer', title: 'The Explorer', about: 'Been to the most different spots', unit: ['spot', 'spots'], min: 2, get: (p) => p.spots },
+  { key: 'weeknight', title: 'School Night', about: 'Out the most Monday to Thursday', unit: ['weeknight', 'weeknights'], min: 2, get: (p) => p.weeknights },
+  { key: 'drove', title: 'The Driver', about: 'Drove the most', unit: ['ride', 'rides'], get: (p) => p.custom.drove ?? 0 },
+  { key: 'bailed', title: 'The Flake', about: 'Bailed the most', unit: ['bail', 'bails'], get: (p) => p.custom.bailed ?? 0 },
+  { key: 'ghost', title: 'The Ghost', about: 'Missed the most hangouts', unit: ['miss', 'misses'], min: 2, get: (p) => (p.archived ? null : p.missed) },
 ];
 
 function awards(friends, hasAmounts) {
   return AWARDS.flatMap((award) => {
     const byMoney = award.key === 'bank' && hasAmounts;
     const get = byMoney ? (p) => p.paidTotal : award.get;
-    const best = Math.max(0, ...friends.map(get));
-    if (!best) return [];
+    const scored = friends.map((p) => [p.id, get(p)]).filter(([, value]) => value !== null);
+    if (!scored.length) return [];
+    const values = scored.map(([, value]) => value);
+    const low = Math.min(...values);
+    const high = Math.max(...values);
+    if (award.contested && low === high) return [];
+    const best = award.low ? low : high;
+    if (!award.low && best < (award.min ?? 1) && !byMoney) return [];
+    if (byMoney && !best) return [];
     return [{
       key: award.key,
       title: award.title,
-      unit: byMoney ? null : award.unit,
+      about: award.about,
+      kind: byMoney ? 'money' : award.kind ?? 'count',
+      unit: award.unit,
       value: best,
-      ids: friends.filter((p) => get(p) === best).map((p) => p.id),
+      ids: scored.filter(([, value]) => value === best).map(([id]) => id),
     }];
   });
 }

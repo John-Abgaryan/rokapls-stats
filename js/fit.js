@@ -1,7 +1,7 @@
 // Text that runs out of room shrinks, instead of being cut off or broken mid-word.
 // Every heading is covered; add data-fit to anything else that should behave the same.
 
-const FIT = 'h1, h2, h3, [data-fit], .w-kicker, .w-huge, .w-summary b, .friend .name, .tags span, .stamp, .rank-top b, .item b, .award b, .number b, .spot-line b, .info > b, .action-label, .wrapped-hero b, .wrapped-locked b, .roster span:last-child';
+const FIT = 'h1, h2, h3, [data-fit], .w-kicker, .w-huge, .friend .name, .tags span, .stamp, .rank-top b, .item b, .award b, .number b, .spot-line b, .info > b, .action-label, .wrapped-hero b, .wrapped-locked b, .roster span:last-child';
 const SMALLEST = 9;
 
 function fit(element) {

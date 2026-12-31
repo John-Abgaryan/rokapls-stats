@@ -1,6 +1,6 @@
 # RokaPls Stats
 
-Tracks friend-group hangouts: whose idea, who came first or last, who paid (euros). Has a yearly "Wrapped".
+Tracks friend-group hangouts: whose idea, who came first or last, who paid (euros). Has a monthly and yearly "Wrapped" (add `?preview` to the address to see it any day with made-up numbers).
 
 ## Who can do what
 

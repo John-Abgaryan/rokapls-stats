@@ -1,10 +1,12 @@
 import { h, openSheet, countUp } from '../dom.js';
-import { picture, money, duration, plural, noData, pageTitle, sectionTitle, fmtDay, WEEKDAYS } from '../ui.js';
+import { picture, money, duration, awardValue, noData, pageTitle, sectionTitle, fmtDay, WEEKDAYS } from '../ui.js';
 import { openWrapMonth, nextWrapOpening, monthName } from '../month.js';
 import { dayKey } from '../store.js';
 import { computeStats, yearsWithData } from '../stats.js';
 import { personFor } from '../people.js';
 import { openWrapped } from './wrapped.js';
+import { demoWrapped } from './wrapped-demo.js';
+import { loadPhotos } from '../photos.js';
 
 let year; // undefined = not chosen yet, null = all time
 let metric = 'attended';
@@ -41,6 +43,15 @@ function friendStats(ctx, p, stats) {
   });
 }
 
+/** Add ?preview to the address to look at Wrapped on any day, filled with made-up numbers. */
+function previewButton(ctx) {
+  return new URLSearchParams(location.search).has('preview') && h('button', {
+    type: 'button',
+    class: 'btn outline wide',
+    onClick: () => openWrapped(ctx, demoWrapped(ctx.store.state.friends)),
+  }, 'Preview Wrapped');
+}
+
 /** The Wrapped cards that can be played today, or a note on when the next one opens. */
 function wrappedCards(ctx) {
   const today = dayKey(Date.now());
@@ -55,11 +66,12 @@ function wrappedCards(ctx) {
   const cards = periods.flatMap(([period, label]) => {
     const stats = computeStats(ctx.store.state, period);
     if (!stats.hangoutCount) return [];
-    return [h('button', { type: 'button', class: 'wrapped-hero', onClick: () => openWrapped(ctx, stats, label) },
+    return [h('button', { type: 'button', class: 'wrapped-hero', onClick: () => openWrapped(ctx, { state: ctx.store.state, period, label }) },
       h('small', null, `RokaPls ${label}`),
       h('b', null, 'Wrapped'),
       h('span', null, 'Play it'))];
   });
+  if (cards.length) loadPhotos(ctx); // so the photo slide is ready when Play is tapped
   return cards.length ? h('div', { class: 'stack' }, cards) : closed(`Nothing to wrap for ${monthName(month)} yet.`);
 }
 
@@ -70,7 +82,7 @@ export function renderStats(ctx) {
   if (year !== null && !years.includes(year)) year = years[0] ?? null;
 
   const header = pageTitle('Stats');
-  if (!years.length) return [header, noData(ctx, 'No stats yet', 'Log your first hangout and the numbers appear here.')];
+  if (!years.length) return [header, previewButton(ctx), noData(ctx, 'No stats yet', 'Log your first hangout and the numbers appear here.')];
 
   const stats = computeStats(store.state, year);
 
@@ -115,6 +127,7 @@ export function renderStats(ctx) {
   return [
     header,
     yearTabs,
+    previewButton(ctx),
     wrappedCards(ctx),
     h('div', { class: 'numbers' },
       number(stats.hangoutCount, stats.hangoutCount === 1 ? 'hangout' : 'hangouts'),
@@ -129,7 +142,7 @@ export function renderStats(ctx) {
         return h('div', { class: 'award', style: { '--i': Math.min(i, 8) } },
           h('small', null, a.title),
           h('b', null, winners.map((f) => f.name).join(' & ')),
-          h('span', null, a.unit ? plural(a.value, a.unit) : money(a.value)));
+          h('span', null, awardValue(a)));
       }))),
     h('section', null, sectionTitle('Leaderboard', h('span', null, 'tap for details')), board),
   ];
