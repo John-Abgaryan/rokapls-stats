@@ -51,7 +51,8 @@ async function add(ctx, files) {
 
 function openViewer(ctx, start) {
   const photos = [...cache.photos];
-  const { ticket, canEdit } = cache;
+  const { ticket } = cache;
+  const canEdit = cache.canEdit && ctx.publisher?.connected;
   let index = start;
 
   const images = photos.map(() => h('img', { alt: 'Photo', crossorigin: 'anonymous' }));
@@ -137,7 +138,10 @@ function draw(ctx) {
 
   const parts = [
     pageTitle('Gallery', count === undefined ? null : plural(count, ['photo', 'photos'])),
-    ctx.admin && h('div', { class: 'stack' },
+    ctx.admin && !ctx.publisher.connected && h('div', { class: 'stack' },
+      h('p', { class: 'muted' }, 'To add or delete photos, connect your GitHub key first.'),
+      h('button', { type: 'button', class: 'btn outline', onClick: () => ctx.go('crew') }, 'Go to Crew')),
+    ctx.admin && ctx.publisher.connected && h('div', { class: 'stack' },
       h('button', { type: 'button', class: 'btn primary add-photos', disabled: !!progress, onClick: () => pickPhotos(ctx) }, progress ? 'Uploading' : 'Add photos'),
       progress && h('p', { class: 'progress' }, progress),
       cache && h('p', { class: 'muted small' }, `${size(cache.used)} of ${size(cache.limit)} used`)),

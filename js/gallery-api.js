@@ -2,9 +2,13 @@
 
 export const GALLERY_URL = 'https://rokapls-gallery.rokapls.workers.dev';
 
-export function createGallery(token, { url = GALLERY_URL, fetch = (...args) => globalThis.fetch(...args) } = {}) {
+/** `ownerKey` returns the GitHub key on the owner's phone; changes are refused without it. */
+export function createGallery(token, { url = GALLERY_URL, fetch = (...args) => globalThis.fetch(...args), ownerKey = () => null } = {}) {
   async function call(path, options = {}) {
-    const response = await fetch(url + path, { ...options, headers: { Authorization: `Bearer ${token}` }, cache: 'no-store' });
+    const headers = { Authorization: `Bearer ${token}` };
+    const key = options.method && ownerKey();
+    if (key) headers['X-Owner-Key'] = key;
+    const response = await fetch(url + path, { ...options, headers, cache: 'no-store' });
     const body = await response.json().catch(() => ({}));
     if (!response.ok) throw Object.assign(new Error(body.error || `Server answered ${response.status}`), { status: response.status });
     return body;

@@ -17,7 +17,7 @@ Tracks friend-group hangouts: whose idea, who came first or last, who paid (euro
 ## Gallery
 
 - Photos are shrunk on the phone (1600 px, camera details removed), then stored in a private Cloudflare R2 bucket.
-- `worker/gallery.js` is the only way in. Friends' password: look. Admin password: upload and delete.
+- `worker/gallery.js` is the only way in. Either password: look. Upload and delete need the admin password and the GitHub key on the owner's phone.
 - Cost guard: uploads stop at 9 GB (R2 gives 10 GB free), and viewing stays within the free reads.
 - Deploy the server with `npm run deploy`. Change passwords with `node tools/set-passwords.mjs`, then commit and push.
 

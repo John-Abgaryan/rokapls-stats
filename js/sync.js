@@ -165,6 +165,9 @@ export function createPublisher({ store, key, storage, fetch = globalThis.fetch,
     get connected() {
       return !!meta.token;
     },
+    get token() {
+      return meta.token ?? null;
+    },
     get at() {
       return meta.at ?? null;
     },

@@ -27,8 +27,10 @@ function fakeBucket() {
   };
 }
 
-const server = () => ({ BUCKET: fakeBucket(), VIEW_TOKEN: 'view', ADMIN_TOKEN: 'admin', SIGNING_KEY: 'sign' });
-const client = (env, token) => createGallery(token, { url: 'https://gallery.test', fetch: (url, options) => worker.fetch(new Request(url, options), env) });
+// GitHub says who a key belongs to; only the owner's may push.
+const github = async (url, { headers }) => Response.json({ permissions: { push: headers.Authorization === 'Bearer owner' } });
+const server = () => ({ BUCKET: fakeBucket(), VIEW_TOKEN: 'view', ADMIN_TOKEN: 'admin', SIGNING_KEY: 'sign', GITHUB_FETCH: github });
+const client = (env, token, ownerKey = 'owner') => createGallery(token, { url: 'https://gallery.test', ownerKey: () => ownerKey, fetch: (url, options) => worker.fetch(new Request(url, options), env) });
 const jpeg = (size = 100) => new Blob([new Uint8Array([0xff, 0xd8, 0xff]), new Uint8Array(size)], { type: 'image/jpeg' });
 const photo = () => ({ full: jpeg(1000), thumb: jpeg(), width: 1600, height: 1200 });
 const open = (env, url) => worker.fetch(new Request(url), env);
@@ -41,6 +43,12 @@ test('admin uploads, friends can look but not change, strangers get nothing', as
   await assert.rejects(client(env, 'guess').list(), refused(401));
   await assert.rejects(client(env, '').upload(photo()), refused(401));
   await assert.rejects(friend.upload(photo()), refused(403));
+  // guessing the admin password is not enough without the owner's GitHub key
+  for (const key of [null, 'someone-else']) {
+    await assert.rejects(client(env, 'admin', key).upload(photo()), refused(403));
+    await assert.rejects(client(env, 'admin', key).remove('00000000-0000-0000-0000-000000000000'), refused(403));
+  }
+  assert.equal(env.BUCKET.files.size, 0);
 
   const { photo: first } = await admin.upload(photo());
   const { photo: second } = await admin.upload(photo());

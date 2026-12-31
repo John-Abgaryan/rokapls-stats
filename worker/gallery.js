@@ -5,14 +5,18 @@
 //   ADMIN_TOKEN  derived from the admin password: may also upload and delete
 //   SIGNING_KEY  random, signs the short-lived image links
 //
+// Uploading and deleting also need the owner's GitHub key (X-Owner-Key), because the passwords
+// are short and easy to guess. The key is only used to ask GitHub who it belongs to.
+//
 // Cost: viewing only reads from R2 (10 million free reads a month, more than the free Worker
-// plan can even make), and only the admin can write. Storage is capped below the free 10 GB.
+// plan can even make), and only the owner can write. Storage is capped below the free 10 GB.
 
 export const LIMIT_BYTES = 9e9;
 const MAX_PHOTO_BYTES = 1.5e6;
 const MAX_THUMB_BYTES = 2e5;
 const ORIGINS = ['https://john-abgaryan.github.io'];
 const INDEX = 'index.json';
+const REPO = 'John-Abgaryan/rokapls-stats';
 const DAY = 86400;
 
 const encoder = new TextEncoder();
@@ -30,6 +34,16 @@ async function roleOf(request, env) {
   if (env.ADMIN_TOKEN && (await sameSecret(token, env.ADMIN_TOKEN))) return 'admin';
   if (env.VIEW_TOKEN && (await sameSecret(token, env.VIEW_TOKEN))) return 'viewer';
   return null;
+}
+
+/** True only for a key belonging to someone who can write to the project on GitHub. */
+async function isOwner(request, env) {
+  const key = request.headers.get('X-Owner-Key');
+  if (!key) return false;
+  const response = await (env.GITHUB_FETCH ?? fetch)(`https://api.github.com/repos/${REPO}`, {
+    headers: { Authorization: `Bearer ${key}`, Accept: 'application/vnd.github+json', 'User-Agent': 'rokapls-gallery' },
+  });
+  return response.ok && (await response.json()).permissions?.push === true;
 }
 
 // Image tags cannot send a password, so links carry a signed expiry date instead.
@@ -123,6 +137,7 @@ async function route(request, env, url) {
   const writing = (url.pathname === '/photos' && request.method === 'POST') || (one && request.method === 'DELETE');
   if (!writing) return json({ error: 'Not found' }, 404);
   if (role !== 'admin') return json({ error: 'Only the admin can change the gallery' }, 403);
+  if (!(await isOwner(request, env))) return json({ error: 'Connect your GitHub key in Crew first' }, 403);
   if (request.method === 'POST') return upload(request, env);
 
   await updateIndex(env, (photos) => photos.filter((p) => p.id !== one[1]));
@@ -141,7 +156,7 @@ export default {
     if (request.method === 'OPTIONS') {
       return new Response(null, {
         status: 204,
-        headers: { ...cors, 'Access-Control-Allow-Methods': 'GET, POST, DELETE', 'Access-Control-Allow-Headers': 'Authorization, Content-Type', 'Access-Control-Max-Age': '86400' },
+        headers: { ...cors, 'Access-Control-Allow-Methods': 'GET, POST, DELETE', 'Access-Control-Allow-Headers': 'Authorization, Content-Type, X-Owner-Key', 'Access-Control-Max-Age': '86400' },
       });
     }
     let response;

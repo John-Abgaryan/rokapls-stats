@@ -45,7 +45,7 @@ function start({ role, key, token }) {
     store,
     admin,
     publisher,
-    gallery: createGallery(token),
+    gallery: createGallery(token, { ownerKey: () => publisher?.token }),
     shared: 'loading', // visitors only: loading, ready, empty or error
     go(id) {
       const next = tabs.findIndex((t) => t.id === id);
