@@ -33,7 +33,7 @@ export function loadPhotos(ctx, { force = false } = {}) {
       library.problem = null;
     })
     .catch((error) => {
-      library.problem = error.status === 401 ? 'Your password does not open the gallery. Log out and back in.' : 'Check your internet, then open this again.';
+      library.problem = error.status === 401 ? 'Ο κωδικός σου δεν ανοίγει το gallery. Κάνε Log out και ξαναμπές.' : 'Έλεγξε το ίντερνετ και άνοιξέ το ξανά.';
     })
     .finally(() => {
       loading = null;
@@ -48,21 +48,21 @@ async function add(ctx, files, day) {
   let added = 0;
   let failure = null;
   for (let i = 0; i < files.length; i += 1) {
-    library.progress = `Adding ${i + 1} of ${files.length}. Keep the app open.`;
+    library.progress = `Ανεβαίνει ${i + 1} από ${files.length}. Άσε την εφαρμογή ανοιχτή.`;
     changed();
     try {
       const filed = day ?? (await takenDay(files[i])) ?? dayKey(files[i].lastModified || Date.now());
       await ctx.gallery.upload({ ...(await shrink(files[i])), day: filed });
       added += 1;
     } catch (error) {
-      failure = error.status || error.message === 'Could not read that photo' ? error.message : 'No connection';
+      failure = error.status || error.message === 'Δεν διαβάστηκε η φωτογραφία' ? error.message : 'Δεν υπάρχει σύνδεση';
       if (error.status === 401 || error.status === 403 || error.status === 507) break;
     }
   }
   library.progress = null;
   await loading; // a list requested before the last upload would be stale
   await loadPhotos(ctx, { force: true });
-  toast(failure ? `Added ${added} of ${files.length}. ${failure}.` : `Added ${plural(added, ['photo', 'photos'])}`);
+  toast(failure ? `Μπήκαν ${added} από ${files.length}. ${failure}.` : `Μπήκαν ${plural(added, ['φωτογραφία', 'φωτογραφίες'])}`);
 }
 
 // One file input for the whole session, outside the screen: redrawing while the iPhone's
@@ -116,10 +116,10 @@ export function openViewer(ctx, photos, start) {
       library.list.photos = library.list.photos.filter((p) => p.id !== id);
       close();
       changed();
-      toast('Photo deleted');
+      toast('Η φωτογραφία διαγράφηκε');
       loadPhotos(ctx, { force: true });
     } catch (error) {
-      toast(error.status ? error.message : 'No connection');
+      toast(error.status ? error.message : 'Δεν υπάρχει σύνδεση');
     }
   };
 

@@ -3,7 +3,7 @@ import { pageTitle, sectionTitle, picture, fmtDay, money, plural } from '../ui.j
 import { timeline, hangoutSheet } from '../sheets.js';
 import { computeStats, firstAndLast } from '../stats.js';
 import { dayKey } from '../store.js';
-import { monthGrid, shiftMonth, birthdaysOn } from '../month.js';
+import { monthGrid, shiftMonth, birthdaysOn, monthName } from '../month.js';
 import { library, loadPhotos, watchPhotos, photosOn, photoDay, photoGrid, pickPhotos, canChangePhotos } from '../photos.js';
 
 let shown = null; // the month on screen, "YYYY-MM"
@@ -25,26 +25,26 @@ function dayContent(ctx, day, reopen) {
 
   return [
     h('header', { class: 'sheet-head' }, h('div', null, h('h2', null, fmtDay(day, { weekday: 'long', day: 'numeric', month: 'long' })), h('p', null, day.slice(0, 4)))),
-    birthdaysOn(store.state.friends, day).map((f) => h('p', { class: 'birthday' }, picture(f, 'sm'), `${f.name}’s birthday`)),
+    birthdaysOn(store.state.friends, day).map((f) => h('p', { class: 'birthday' }, picture(f, 'sm'), `Γενέθλια: ${f.name}`)),
     hangouts.map((hangout) => {
       const order = firstAndLast(hangout, 'arrived');
       const paid = hangout.events.reduce((sum, e) => sum + (e.type === 'paid' ? e.amount ?? 0 : 0), 0);
       return h('section', { class: 'stack' },
-        sectionTitle(hangout.places.join(' + ') || 'Hangout'),
-        fact('Idea', names(hangout.events.filter((e) => e.type === 'idea').map((e) => e.friendId))),
-        fact('First', names(order.first)),
-        fact('Last', names(order.last)),
-        fact('Paid', paid > 0 ? money(paid) : ''),
-        hangout.events.length ? timeline(ctx, hangout, reopen) : h('p', { class: 'muted' }, 'Nothing was logged.'),
+        sectionTitle(hangout.places.join(' + ') || 'Έξοδος'),
+        fact('Ιδέα', names(hangout.events.filter((e) => e.type === 'idea').map((e) => e.friendId))),
+        fact('Πρώτος', names(order.first)),
+        fact('Τελευταίος', names(order.last)),
+        fact('Πληρώθηκαν', paid > 0 ? money(paid) : ''),
+        hangout.events.length ? timeline(ctx, hangout, reopen) : h('p', { class: 'muted' }, 'Δεν καταγράφηκε τίποτα.'),
         ctx.admin && h('button', { type: 'button', class: 'btn outline edit-hangout', onClick: () => hangoutSheet(ctx, hangout.id) }, 'Edit hangout'));
     }),
-    !hangouts.length && h('p', { class: 'muted' }, day > today ? 'Still to come.' : 'No hangout on this day.'),
+    !hangouts.length && h('p', { class: 'muted' }, day > today ? 'Δεν ήρθε ακόμα.' : 'Καμία έξοδος αυτή τη μέρα.'),
     !hangouts.length && ctx.admin && day <= today && h('button', {
       type: 'button',
       class: 'btn outline add-day',
       onClick: () => hangoutSheet(ctx, store.createHangout(day, '').id),
     }, 'Add a hangout on this day'),
-    (photos.length > 0 || canAdd) && sectionTitle('Photos'),
+    (photos.length > 0 || canAdd) && sectionTitle('Φωτογραφίες'),
     photos.length > 0 && photoGrid(ctx, photos),
     canAdd && h('button', { type: 'button', class: 'btn primary', disabled: !!library.progress, onClick: () => pickPhotos(ctx, day) }, library.progress ? 'Uploading' : 'Add photos to this day'),
     canAdd && library.progress && h('p', { class: 'progress' }, library.progress),
@@ -114,16 +114,16 @@ export function renderCalendar(ctx) {
     const arrow = (label, text, by) => h('button', { type: 'button', class: 'btn outline', 'aria-label': label, onClick: () => move(shiftMonth(shown, by)) }, text);
 
     root.replaceChildren(...[
-      pageTitle(new Date(year, month - 1, 1).toLocaleDateString('en-GB', { month: 'long' }), String(year)),
+      pageTitle(monthName(shown), String(year)),
       h('div', { class: 'month-nav' }, arrow('Previous month', '‹', -1), h('button', { type: 'button', class: 'btn outline', onClick: () => move(today.slice(0, 7)) }, 'Today'), arrow('Next month', '›', 1)),
-      h('div', { class: 'weekdays', 'aria-hidden': 'true' }, ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'].map((d) => h('span', null, d))),
+      h('div', { class: 'weekdays', 'aria-hidden': 'true' }, ['Δευ', 'Τρι', 'Τετ', 'Πεμ', 'Παρ', 'Σαβ', 'Κυρ'].map((d) => h('span', null, d))),
       grid,
       h('section', { class: 'stack' },
-        sectionTitle('This month'),
-        line('Hangouts', stats.hangoutCount ? plural(stats.hangoutCount, ['time', 'times']) : 'None'),
-        stats.totalPaid > 0 && line('Spent', money(stats.totalPaid)),
-        most?.attended > 0 && most.attended > (second?.attended ?? 0) && line('There most', most.name),
-        birthdays.map((f) => line('Birthday', `${f.name} · ${Number(f.birthday.slice(3))}`))),
+        sectionTitle('Αυτόν τον μήνα'),
+        line('Έξοδοι', stats.hangoutCount ? plural(stats.hangoutCount, ['φορά', 'φορές']) : 'Καμία'),
+        stats.totalPaid > 0 && line('Ξοδεύτηκαν', money(stats.totalPaid)),
+        most?.attended > 0 && most.attended > (second?.attended ?? 0) && line('Πιο συχνά', most.name),
+        birthdays.map((f) => line('Γενέθλια', `${f.name} · ${Number(f.birthday.slice(3))}`))),
     ]);
   };
 

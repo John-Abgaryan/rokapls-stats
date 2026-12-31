@@ -6,7 +6,7 @@ import { personFor } from '../people.js';
 import { standinSection } from '../standin.js';
 
 /** Opens GitHub's key form with the name, expiry and permission already filled in. */
-const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+const MONTHS = ['Ιανουάριος', 'Φεβρουάριος', 'Μάρτιος', 'Απρίλιος', 'Μάιος', 'Ιούνιος', 'Ιούλιος', 'Αύγουστος', 'Σεπτέμβριος', 'Οκτώβριος', 'Νοέμβριος', 'Δεκέμβριος'];
 const two = (n) => String(n).padStart(2, '0');
 
 function select(label, placeholder, options, value) {
@@ -24,10 +24,10 @@ function editFriend(ctx, id) {
     const name = h('input', { type: 'text', class: 'field', value: friend.name, maxlength: 30, required: true });
     const preview = picture(friend, 'lg');
     const [bornMonth, bornDay] = friend.birthday?.split('-') ?? [];
-    const day = select('Birthday day', 'Day', Array.from({ length: 31 }, (_, i) => [two(i + 1), String(i + 1)]), bornDay);
-    const month = select('Birthday month', 'Month', MONTHS.map((m, i) => [two(i + 1), m]), bornMonth);
+    const day = select('Birthday day', 'Μέρα', Array.from({ length: 31 }, (_, i) => [two(i + 1), String(i + 1)]), bornDay);
+    const month = select('Birthday month', 'Μήνας', MONTHS.map((m, i) => [two(i + 1), m]), bornMonth);
     return [
-      h('header', { class: 'sheet-head' }, preview, h('div', null, h('h2', null, `Edit ${friend.name}`))),
+      h('header', { class: 'sheet-head' }, preview, h('div', null, h('h2', null, `Αλλαγή: ${friend.name}`))),
       h('form', {
         class: 'stack',
         onSubmit: (e) => {
@@ -37,8 +37,8 @@ function editFriend(ctx, id) {
           closeSheet();
         },
       },
-        h('label', { class: 'label' }, 'Name', name),
-        h('div', { class: 'label' }, 'Birthday', h('div', { class: 'birthday-pick' }, day, month)),
+        h('label', { class: 'label' }, 'Όνομα', name),
+        h('div', { class: 'label' }, 'Γενέθλια', h('div', { class: 'birthday-pick' }, day, month)),
         h('button', {
           type: 'button',
           class: 'btn outline shuffle',
@@ -51,7 +51,7 @@ function editFriend(ctx, id) {
       confirmButton(`Remove ${friend.name}`, () => {
         ctx.store.removeFriend(id);
         closeSheet();
-        toast('Removed. Past stats are kept.');
+        toast('Αφαιρέθηκε. Τα παλιά stats μένουν.');
       }),
     ];
   });
@@ -63,7 +63,7 @@ async function exportBackup(ctx) {
   const file = new File([store.exportData()], name, { type: 'application/json' });
   const done = () => {
     store.setSetting('lastBackupAt', Date.now());
-    toast('Backup saved');
+    toast('Το backup αποθηκεύτηκε');
   };
   try {
     if (navigator.canShare?.({ files: [file] })) {
@@ -75,20 +75,20 @@ async function exportBackup(ctx) {
     }
     done();
   } catch (err) {
-    if (err.name !== 'AbortError') toast('Could not save the backup');
+    if (err.name !== 'AbortError') toast('Δεν αποθηκεύτηκε το backup');
   }
 }
 
 function importBackup(ctx, file) {
   openSheet(() => [
-    h('header', { class: 'sheet-head' }, h('div', null, h('h2', null, 'Restore backup?'), h('p', null, `Everything in the app gets replaced by “${file.name}”.`))),
+    h('header', { class: 'sheet-head' }, h('div', null, h('h2', null, 'Restore backup;'), h('p', null, `Όλα στην εφαρμογή θα αντικατασταθούν από το “${file.name}”.`))),
     confirmButton('Replace my data', async () => {
       try {
-        if (file.size > 5_000_000) throw new Error('That file is too big.');
+        if (file.size > 5_000_000) throw new Error('Το αρχείο είναι πολύ μεγάλο.');
         ctx.store.importData(await file.text());
-        toast('Backup restored');
+        toast('Το backup επανήλθε');
       } catch (err) {
-        toast(err instanceof SyntaxError ? 'That file is not valid JSON.' : err.message);
+        toast(err instanceof SyntaxError ? 'Το αρχείο δεν είναι έγκυρο JSON.' : err.message);
       }
       closeSheet();
     }, 'btn primary'),
@@ -96,31 +96,31 @@ function importBackup(ctx, file) {
 }
 
 const STATUS = {
-  idle: 'Connected.',
-  busy: 'Publishing…',
-  offline: 'Could not reach GitHub. It will try again when you are online.',
-  denied: 'GitHub rejected the key. Disconnect, then make a new one.',
-  conflict: 'This phone and the online stats don’t match (another phone, Safari instead of the app icon, or cleared data). Which should stay?',
+  idle: 'Συνδεδεμένο.',
+  busy: 'Γίνεται publish…',
+  offline: 'Δεν συνδέθηκε στο GitHub. Θα ξαναδοκιμάσει όταν έχεις ίντερνετ.',
+  denied: 'Το GitHub απέρριψε το key. Κάνε Disconnect και φτιάξε καινούργιο.',
+  conflict: 'Αυτό το κινητό και τα online stats δεν ταιριάζουν (άλλο κινητό, Safari αντί για το εικονίδιο της εφαρμογής ή σβησμένα δεδομένα). Ποια να μείνουν;',
 };
 
 /** The saved places that are suggested while typing. */
 function placesSection(ctx) {
   const { store } = ctx;
-  const input = h('input', { type: 'text', class: 'field', placeholder: 'New place', maxlength: 40, autocapitalize: 'words', 'aria-label': 'New place' });
+  const input = h('input', { type: 'text', class: 'field', placeholder: 'Νέο στέκι', maxlength: 40, autocapitalize: 'words', 'aria-label': 'New place' });
   const visits = (name) => store.state.hangouts.filter((x) => x.places.some((p) => p.toLowerCase() === name.toLowerCase())).length;
   return h('section', null,
-    sectionTitle('Places'),
+    sectionTitle('Στέκια'),
     h('div', { class: 'list' },
       store.state.places.map((place) => h('div', { class: 'item' },
         h('b', null, place),
-        visits(place) > 0 && h('small', { class: 'muted' }, plural(visits(place), ['visit', 'visits'])),
+        visits(place) > 0 && h('small', { class: 'muted' }, plural(visits(place), ['φορά', 'φορές'])),
         confirmButton('Remove', () => store.removePlace(place), 'link'))),
       h('form', {
         class: 'add-action add-place',
         onSubmit: (e) => {
           e.preventDefault();
           if (!input.value.trim()) return;
-          if (store.state.places.some((p) => p.toLowerCase() === input.value.trim().toLowerCase())) return toast('Already saved');
+          if (store.state.places.some((p) => p.toLowerCase() === input.value.trim().toLowerCase())) return toast('Υπάρχει ήδη');
           store.addPlace(input.value, { silent: false });
         },
       }, input, h('button', { type: 'submit', class: 'btn primary' }, 'Add'))));
@@ -132,22 +132,22 @@ function shareSection(ctx) {
   const body = h('div', { class: 'stack share' });
 
   const connectForm = () => {
-    const input = h('input', { type: 'password', class: 'field', placeholder: 'Paste the key', autocomplete: 'off', autocapitalize: 'off', spellcheck: 'false', 'aria-label': 'GitHub key' });
+    const input = h('input', { type: 'password', class: 'field', placeholder: 'Κόλλησε το key', autocomplete: 'off', autocapitalize: 'off', spellcheck: 'false', 'aria-label': 'GitHub key' });
     return [
       h('ol', { class: 'steps' },
-        h('li', null, h('a', { href: KEY_PAGE, target: '_blank', rel: 'noopener noreferrer' }, 'Open the GitHub key page')),
-        h('li', null, 'Under Repository access choose “Only select repositories”, then pick rokapls-stats.'),
-        h('li', null, 'Tap Generate token, copy it, and paste it below.')),
+        h('li', null, h('a', { href: KEY_PAGE, target: '_blank', rel: 'noopener noreferrer' }, 'Άνοιξε τη σελίδα του GitHub key')),
+        h('li', null, 'Στο Repository access διάλεξε “Only select repositories” και μετά το rokapls-stats.'),
+        h('li', null, 'Πάτα Generate token, αντίγραψέ το και κόλλησέ το από κάτω.')),
       h('form', {
         class: 'add-row connect',
         onSubmit: async (e) => {
           e.preventDefault();
           if (!input.value.trim()) return;
           await publisher.connect(input.value);
-          if (publisher.state === 'live') toast('Connected. Visitors can see your stats.');
+          if (publisher.state === 'live') toast('Συνδέθηκε. Οι επισκέπτες βλέπουν τα stats σου.');
           if (publisher.state === 'denied') {
             publisher.disconnect();
-            toast('GitHub rejected that key');
+            toast('Το GitHub απέρριψε το key');
           }
         },
       }, input, h('button', { type: 'submit', class: 'btn primary' }, 'Connect')),
@@ -156,7 +156,7 @@ function shareSection(ctx) {
 
   const connected = () => {
     const { state, at } = publisher;
-    const live = `Visitors are up to date${at ? `, published ${fmtTime(at)}` : ''}.`;
+    const live = `Οι επισκέπτες είναι ενημερωμένοι${at ? `, publish στις ${fmtTime(at)}` : ''}.`;
     return [
       h('p', { class: 'status', 'data-state': state }, state === 'live' ? live : STATUS[state]),
       state === 'conflict'
@@ -172,14 +172,14 @@ function shareSection(ctx) {
   const draw = () => body.replaceChildren(...[publisher.connected ? connected() : connectForm()].flat(Infinity).filter(Boolean));
   draw();
   const stop = publisher.watch(() => (body.isConnected ? draw() : stop()));
-  return h('section', null, sectionTitle('Share with visitors'), body);
+  return h('section', null, sectionTitle('Για τους επισκέπτες'), body);
 }
 
 export function renderCrew(ctx) {
   const { store } = ctx;
   const { settings, actions } = store.state;
 
-  const actionLabel = h('input', { type: 'text', class: 'field', placeholder: 'e.g. Bought snacks', maxlength: 24, 'aria-label': 'New action name' });
+  const actionLabel = h('input', { type: 'text', class: 'field', placeholder: 'π.χ. Έφερε σνακ', maxlength: 24, 'aria-label': 'New action name' });
 
   const picker = h('input', {
     type: 'file',
@@ -198,10 +198,10 @@ export function renderCrew(ctx) {
     addFriendForm(ctx),
     h('div', { class: 'list' }, store.activeFriends().length
       ? store.activeFriends().map((f) => h('button', { type: 'button', class: 'item', onClick: () => editFriend(ctx, f.id) }, picture(f, 'sm'), h('b', null, f.name), personFor(f)?.admin && h('em', { class: 'admin-tag' }, 'Admin'), h('span', null, 'Edit')))
-      : h('p', { class: 'muted' }, 'No friends yet.')),
+      : h('p', { class: 'muted' }, 'Κανένας φίλος ακόμα.')),
 
     h('section', null,
-      sectionTitle('Extra things to track'),
+      sectionTitle('Έξτρα καταγραφές'),
       h('div', { class: 'list' },
         actions.filter((a) => !a.archived).map((a) => h('div', { class: 'item' },
           h('b', null, a.label),
@@ -211,7 +211,7 @@ export function renderCrew(ctx) {
           onSubmit: (e) => {
             e.preventDefault();
             if (!actionLabel.value.trim()) return;
-            if (!store.addAction(actionLabel.value)) toast('That one already exists');
+            if (!store.addAction(actionLabel.value)) toast('Υπάρχει ήδη');
           },
         }, actionLabel, h('button', { type: 'submit', class: 'btn primary' }, 'Add')))),
 
@@ -221,7 +221,7 @@ export function renderCrew(ctx) {
 
     h('section', { class: 'stack' },
       sectionTitle('Backup'),
-      h('p', null, `Last backup: ${settings.lastBackupAt ? new Date(settings.lastBackupAt).toLocaleDateString('en-GB') : 'never'}`),
+      h('p', null, `Τελευταίο backup: ${settings.lastBackupAt ? new Date(settings.lastBackupAt).toLocaleDateString('el-GR') : 'ποτέ'}`),
       h('button', { type: 'button', class: 'btn primary', onClick: () => exportBackup(ctx) }, 'Save backup'),
       h('button', { type: 'button', class: 'btn outline', onClick: () => picker.click() }, 'Restore from backup'),
       picker),

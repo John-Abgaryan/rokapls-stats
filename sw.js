@@ -1,6 +1,6 @@
 // Offline support. Network first, so a new version shows up as soon as you're online.
 
-const CACHE = 'rokapls-shell-v26';
+const CACHE = 'rokapls-shell-v27';
 const SHELL = [
   './',
   'index.html',
@@ -42,6 +42,7 @@ const SHELL = [
   'fonts/condensed-latin.woff2',
   'fonts/condensed-latin-ext.woff2',
   'fonts/condensed-cyrillic.woff2',
+  'fonts/condensed-greek.woff2',
   'icons/icon-192.png',
   'icons/apple-touch-icon.png',
 ];

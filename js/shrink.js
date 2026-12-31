@@ -5,7 +5,7 @@ const FULL_EDGE = 1600;
 const THUMB_EDGE = 420;
 
 const toJpeg = (canvas, quality) => new Promise((resolve, reject) =>
-  canvas.toBlob((blob) => (blob ? resolve(blob) : reject(new Error('Could not read that photo'))), 'image/jpeg', quality));
+  canvas.toBlob((blob) => (blob ? resolve(blob) : reject(new Error('Δεν διαβάστηκε η φωτογραφία'))), 'image/jpeg', quality));
 
 function draw(image, [sx, sy, sw, sh], width, height) {
   const canvas = document.createElement('canvas');
@@ -29,7 +29,7 @@ export async function shrink(file) {
     const image = new Image();
     image.src = url;
     await image.decode().catch(() => {
-      throw new Error('Could not read that photo');
+      throw new Error('Δεν διαβάστηκε η φωτογραφία');
     });
     const { naturalWidth: w, naturalHeight: h } = image;
     const scale = Math.min(1, FULL_EDGE / Math.max(w, h));

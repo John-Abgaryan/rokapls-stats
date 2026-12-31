@@ -13,7 +13,7 @@ export function requireUnlock() {
       class: 'field',
       autocomplete: 'current-password',
       enterkeyhint: 'go',
-      placeholder: 'Password',
+      placeholder: 'Κωδικός',
       'aria-label': 'Password',
     });
     const error = h('p', { class: 'error', role: 'alert' });
@@ -46,7 +46,7 @@ export function requireUnlock() {
           resolve(session);
           return;
         }
-        error.textContent = 'Wrong password';
+        error.textContent = 'Λάθος κωδικός';
         input.value = '';
         input.focus();
         form.classList.remove('shake');

@@ -16,7 +16,7 @@ export function addFriendForm(ctx) {
   const input = h('input', {
     type: 'text',
     class: 'field',
-    placeholder: 'Friend’s name',
+    placeholder: 'Όνομα φίλου',
     maxlength: 30,
     autocomplete: 'off',
     autocapitalize: 'words',
@@ -28,7 +28,7 @@ export function addFriendForm(ctx) {
     onSubmit: (e) => {
       e.preventDefault();
       if (!input.value.trim()) return;
-      if (!ctx.store.addFriend(input.value)) return toast('Already in the crew');
+      if (!ctx.store.addFriend(input.value)) return toast('Υπάρχει ήδη στο Gang');
       // Keep the keyboard up for the next name.
       document.querySelector('.add-row input')?.focus();
     },
@@ -39,11 +39,11 @@ function banners(ctx) {
   const { store } = ctx;
   const out = [];
   if (store.loadFailed) {
-    out.push(h('div', { class: 'banner' }, h('p', null, h('b', null, 'Saved data could not be read. '), 'A copy was kept. Restore a backup from the Gang tab.')));
+    out.push(h('div', { class: 'banner' }, h('p', null, h('b', null, 'Τα δεδομένα δεν διαβάστηκαν. '), 'Κρατήθηκε αντίγραφο. Κάνε restore ένα backup από το Gang.')));
   }
   if (isIOS() && !isInstalled() && !sessionStorage.getItem('hint-off')) {
     out.push(h('div', { class: 'banner' },
-      h('p', null, h('b', null, 'Install it first: '), 'tap Share, then “Add to Home Screen”. Safari and the installed app keep separate data.'),
+      h('p', null, h('b', null, 'Εγκατάστησέ το πρώτα: '), 'πάτα Share και μετά “Add to Home Screen”. Το Safari και η εφαρμογή έχουν ξεχωριστά δεδομένα.'),
       h('button', {
         type: 'button',
         onClick: (e) => {
@@ -54,13 +54,13 @@ function banners(ctx) {
   }
   if (['conflict', 'denied'].includes(ctx.publisher.state)) {
     out.push(h('button', { type: 'button', class: 'banner', onClick: () => ctx.go('crew') },
-      h('p', null, h('b', null, 'Visitors are not getting updates. '), 'Open Gang to fix it.'),
+      h('p', null, h('b', null, 'Οι επισκέπτες δεν παίρνουν ενημερώσεις. '), 'Άνοιξε το Gang να το φτιάξεις.'),
       h('span', null, '›')));
   }
   const last = store.state.settings.lastBackupAt ?? 0;
   if (!ctx.publisher.connected && store.state.hangouts.length >= 3 && Date.now() - last > 14 * 86400000) {
     out.push(h('button', { type: 'button', class: 'banner', onClick: () => ctx.go('crew') },
-      h('p', null, h('b', null, 'Back up your stats. '), last ? 'It has been over two weeks.' : 'They only live on this phone.'),
+      h('p', null, h('b', null, 'Κάνε backup τα stats. '), last ? 'Πέρασαν πάνω από δύο εβδομάδες.' : 'Υπάρχουν μόνο σε αυτό το κινητό.'),
       h('span', null, '›')));
   }
   return out;
@@ -75,14 +75,14 @@ export function renderHome(ctx) {
 
   // Setup stays open until "Done", so the whole crew can be added in one go.
   const { standin } = ctx; // set when a friend is logging for the admin
-  if (standin && !friends.length) return [header, h('p', { class: 'muted' }, 'Loading')];
+  if (standin && !friends.length) return [header, h('p', { class: 'muted' }, 'Φόρτωση')];
   if (!friends.length) settingUp = true;
   if (settingUp && !standin) {
     return [
       header,
       banners(ctx),
       h('section', { class: 'setup' },
-        h('h2', null, 'Add your crew'),
+        h('h2', null, 'Πρόσθεσε την παρέα'),
         addFriendForm(ctx),
         friends.length > 0 && [
           h('ul', { class: 'roster' }, friends.map((f) => h('li', null, picture(f, 'sm'), h('span', null, f.name)))),
@@ -132,19 +132,19 @@ export function renderHome(ctx) {
         h('div', { class: 'live-head' },
           h('i'),
           h('b', null, 'Live'),
-          h('span', null, `${hereNow} here`),
+          h('span', null, `${hereNow} εδώ`),
           h('button', {
             type: 'button',
             class: 'end',
             onClick: () => {
               const undo = store.endHangout(hangout.id);
-              toast('Hangout ended and saved', 'Undo', undo);
+              toast('Η έξοδος έκλεισε και αποθηκεύτηκε', 'Undo', undo);
             },
           }, 'End')),
         placeForm(ctx, hangout))
       : null,
     h('div', { class: 'grid' }, friends.map(tile)),
-    hangout?.events.length > 0 && [sectionTitle('Tonight’s log'), timeline(ctx, hangout)],
+    hangout?.events.length > 0 && [sectionTitle('Απόψε'), timeline(ctx, hangout)],
     standin && store.state.hangouts.some((x) => x.events.length) && h('button', { type: 'button', class: 'btn primary wide send-night', onClick: standin.send }, `Send to ${standin.adminName()}`),
   ];
 }

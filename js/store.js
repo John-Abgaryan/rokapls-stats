@@ -88,7 +88,7 @@ const isBirthday = (v) => typeof v === 'string' && /^(0[1-9]|1[0-2])-(0[1-9]|[12
 
 export function sanitize(data) {
   if (!data || data.version !== 1 || !Array.isArray(data.friends) || !Array.isArray(data.hangouts)) {
-    throw new Error('This is not a RokaPls backup file.');
+    throw new Error('Αυτό δεν είναι αρχείο backup του RokaPls.');
   }
   const base = emptyState();
   return {

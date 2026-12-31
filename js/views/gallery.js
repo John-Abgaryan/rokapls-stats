@@ -10,17 +10,17 @@ export function renderGallery(ctx) {
     const { list, problem, progress } = library;
     const count = list?.photos.length;
     const parts = [
-      pageTitle('Gallery', count === undefined ? null : plural(count, ['photo', 'photos'])),
+      pageTitle('Gallery', count === undefined ? null : plural(count, ['φωτογραφία', 'φωτογραφίες'])),
       ctx.admin && !ctx.publisher.connected && h('div', { class: 'stack' },
-        h('p', { class: 'muted' }, 'To add or delete photos, connect your GitHub key first.'),
+        h('p', { class: 'muted' }, 'Για να προσθέσεις ή να σβήσεις φωτογραφίες, σύνδεσε πρώτα το GitHub key.'),
         h('button', { type: 'button', class: 'btn outline', onClick: () => ctx.go('crew') }, 'Go to Gang')),
       canChangePhotos(ctx) && h('div', { class: 'stack' },
         h('button', { type: 'button', class: 'btn primary add-photos', disabled: !!progress, onClick: () => pickPhotos(ctx) }, progress ? 'Uploading' : 'Add photos'),
         progress && h('p', { class: 'progress' }, progress),
-        list && h('p', { class: 'muted small' }, `${size(list.used)} of ${size(list.limit)} used`)),
+        list && h('p', { class: 'muted small' }, `Χρησιμοποιούνται ${size(list.used)} από ${size(list.limit)}`)),
     ];
-    if (!list) parts.push(problem ? emptyState('Could not load', problem) : emptyState('Loading'));
-    else if (!count) parts.push(emptyState('No photos yet'));
+    if (!list) parts.push(problem ? emptyState('Δεν φόρτωσε', problem) : emptyState('Φόρτωση'));
+    else if (!count) parts.push(emptyState('Καμία φωτογραφία ακόμα'));
     else parts.push(photoGrid(ctx, list.photos));
     root.replaceChildren(...parts.filter(Boolean));
   };

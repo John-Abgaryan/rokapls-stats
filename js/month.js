@@ -39,4 +39,6 @@ export function nextWrapOpening(day) {
   return `${day.slice(0, 7)}-${pad(monthLength(year, month) - WRAP_DAYS_BEFORE + 1)}`;
 }
 
-export const monthName = (key) => new Date(`${key}-15`).toLocaleDateString('en-GB', { month: 'long' });
+// Spelled out: some browsers give "Δεκεμβρίου" (of December) where the month's own name is wanted.
+const MONTH_NAMES = ['Ιανουάριος', 'Φεβρουάριος', 'Μάρτιος', 'Απρίλιος', 'Μάιος', 'Ιούνιος', 'Ιούλιος', 'Αύγουστος', 'Σεπτέμβριος', 'Οκτώβριος', 'Νοέμβριος', 'Δεκέμβριος'];
+export const monthName = (key) => MONTH_NAMES[Number(key.slice(5, 7)) - 1];

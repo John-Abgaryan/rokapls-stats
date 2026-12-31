@@ -130,7 +130,7 @@ function start({ role, key, token }) {
   standin?.draft.subscribe(() => render(false));
 
   store.subscribe(() => render(false));
-  store.onError(() => toast('Could not save. Storage may be full or blocked.'));
+  store.onError(() => toast('Δεν αποθηκεύτηκε. Ο χώρος μπορεί να γέμισε ή να είναι κλειδωμένος.'));
   document.addEventListener('sheetclosed', () => render(false));
 
   if (admin) {
@@ -139,7 +139,7 @@ function start({ role, key, token }) {
       if (state === 'live') warned = null;
       if ((state === 'conflict' || state === 'denied') && warned !== state) {
         warned = state;
-        toast('Visitors are not getting updates. See Gang.');
+        toast('Οι επισκέπτες δεν παίρνουν ενημερώσεις. Δες το Gang.');
       }
     });
     store.onChange(() => publisher.schedule());

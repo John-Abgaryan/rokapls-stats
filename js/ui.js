@@ -7,16 +7,12 @@ export const fmtTime = (ts) => new Date(ts).toLocaleTimeString('en-GB', { hour: 
 
 export function fmtDay(day, opts = { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' }) {
   const [y, m, d] = day.split('-').map(Number);
-  return new Date(y, m - 1, d).toLocaleDateString('en-GB', opts);
+  return new Date(y, m - 1, d).toLocaleDateString('el-GR', opts);
 }
 
-export const WEEKDAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
+export const WEEKDAYS = ['Κυριακή', 'Δευτέρα', 'Τρίτη', 'Τετάρτη', 'Πέμπτη', 'Παρασκευή', 'Σάββατο'];
 
-export function ordinal(n) {
-  const tens = n % 100;
-  if (tens >= 11 && tens <= 13) return `${n}th`;
-  return `${n}${{ 1: 'st', 2: 'nd', 3: 'rd' }[n % 10] ?? 'th'}`;
-}
+export const ordinal = (n) => `${n}ος`;
 
 /** Everything is in euros. */
 export const money = (n) => {
@@ -34,15 +30,15 @@ export function parseAmount(raw) {
   return Number.isFinite(n) && n >= 0 ? n : null;
 }
 
-export const duration = (mins) => (mins < 60 ? `${mins}m` : `${Math.floor(mins / 60)}h ${mins % 60}m`);
+export const duration = (mins) => (mins < 60 ? `${mins}λ` : `${Math.floor(mins / 60)}ω ${mins % 60}λ`);
 
 export const plural = (n, [one, many]) => `${n} ${n === 1 ? one : many}`;
 
 /** An award's number, in words. */
 export function awardValue({ kind, value, unit }) {
   if (kind === 'money') return money(value);
-  if (kind === 'time') return `${duration(value)} out`;
-  if (kind === 'late') return value ? `${duration(value)} behind on average` : 'Always right on time';
+  if (kind === 'time') return `${duration(value)} έξω`;
+  if (kind === 'late') return value ? `${duration(value)} πίσω κατά μέσο όρο` : 'Πάντα στην ώρα';
   return plural(value, unit);
 }
 
@@ -94,14 +90,14 @@ export function pageTitle(title, note) {
 }
 
 const SHARED_MESSAGES = {
-  loading: ['Loading'],
-  error: ['Could not load', 'Check your internet, then open this again.'],
+  loading: ['Φόρτωση'],
+  error: ['Δεν φόρτωσε', 'Έλεγξε το ίντερνετ και άνοιξέ το ξανά.'],
 };
 
 /** Shown on a screen with nothing to list. Visitors get a message about the published stats. */
 export function noData(ctx, title, text) {
   if (ctx.admin) return emptyState(title, text);
-  return emptyState(...(SHARED_MESSAGES[ctx.shared] ?? ['Nothing shared yet']));
+  return emptyState(...(SHARED_MESSAGES[ctx.shared] ?? ['Δεν έχει ανέβει τίποτα ακόμα']));
 }
 
 export function emptyState(title, text) {

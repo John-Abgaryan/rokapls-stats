@@ -12,10 +12,10 @@ const WIPES = ['circle', 'up', 'diamond', 'side'];
 /** Awards with a slide of their own, then the rest in groups of four or fewer. */
 const HEADLINERS = ['attended', 'ideas', 'bank'];
 const CHAPTERS = [
-  { title: 'On time?', theme: 'black', keys: ['firstIn', 'lastIn', 'punctual', 'slowpoke'] },
-  { title: 'After dark', theme: 'plum', keys: ['lastOut', 'vampire', 'marathon', 'firstOut'] },
+  { title: 'Στην ώρα;', theme: 'black', keys: ['firstIn', 'lastIn', 'punctual', 'slowpoke'] },
+  { title: 'Όταν νυχτώνει', theme: 'plum', keys: ['lastOut', 'vampire', 'marathon', 'firstOut'] },
   { title: 'Side quests', theme: 'pink', keys: ['streak', 'bigbill', 'explorer', 'weeknight'] },
-  { title: 'Heroes and flakes', theme: 'wine', keys: ['drove', 'bailed', 'ghost'] },
+  { title: 'Και οι υπόλοιποι', theme: 'wine', keys: ['drove', 'bailed', 'ghost'] },
 ];
 
 const kicker = (text) => h('p', { class: 'w-kicker' }, text);
@@ -27,7 +27,7 @@ const fitted = (cls, ...children) => h('div', { class: 'w-fit' }, h('div', { cla
 const delay = (seconds) => ({ '--d': `${seconds.toFixed(2)}s` });
 const names = (list) => list.map((f) => f.name).join(' & ');
 /** A long list of tied winners reads better as a count. `crew` is how many were in the running. */
-const who = (list, crew) => (list.length < 4 ? names(list) : list.length >= crew ? 'Everyone' : `${list.length} way tie`);
+const who = (list, crew) => (list.length < 4 ? names(list) : list.length >= crew ? 'Όλοι' : `${list.length} ισόπαλοι`);
 
 function buildSlides({ ctx, state, period, label, replay }) {
   const stats = computeStats(state, period);
@@ -52,7 +52,7 @@ function buildSlides({ ctx, state, period, label, replay }) {
       }));
     return {
       art: [shape('squiggle', '-4%', '0', '28%'), shape('spark', '82%', '4%', '14%', { tone: 'ink', motion: 'pulse' }), shape('dots', '78%', '80%', '20%', { tone: 'soft' }), fitted('w-centered', orbit)],
-      copy: [kicker(`RokaPls ${label}`), title('Wrapped'), note('Here is what you got up to.')],
+      copy: [kicker(`RokaPls ${label}`), title('Wrapped'), note('Να τι κάνατε.')],
     };
   });
 
@@ -60,8 +60,8 @@ function buildSlides({ ctx, state, period, label, replay }) {
   add('pink', () => {
     const count = stats.hangoutCount;
     const diff = count - previous.hangoutCount;
-    const beforeName = monthly ? monthName(before) : String(before);
-    const compare = !previous.hangoutCount ? '' : diff === 0 ? ` Same as ${beforeName}.` : ` ${Math.abs(diff)} ${diff > 0 ? 'more' : 'fewer'} than ${beforeName}.`;
+    const beforeName = monthly ? 'τον προηγούμενο μήνα' : 'την προηγούμενη χρονιά';
+    const compare = !previous.hangoutCount ? '' : diff === 0 ? ` Όσες και ${beforeName}.` : ` ${Math.abs(diff)} ${diff > 0 ? 'περισσότερες' : 'λιγότερες'} από ${beforeName}.`;
     let picturePart;
     if (monthly) {
       const [year, month] = period.split('-').map(Number);
@@ -71,11 +71,11 @@ function buildSlides({ ctx, state, period, label, replay }) {
     } else {
       const months = Array(12).fill(0);
       stats.days.forEach((day) => (months[Number(day.slice(5, 7)) - 1] += 1));
-      picturePart = chart(months, ['J', 'F', 'M', 'A', 'M', 'J', 'J', 'A', 'S', 'O', 'N', 'D']);
+      picturePart = chart(months, ['Ι', 'Φ', 'Μ', 'Α', 'Μ', 'Ι', 'Ι', 'Α', 'Σ', 'Ο', 'Ν', 'Δ']);
     }
     return {
       art: [shape('rings', '76%', '-6%', '30%', { tone: 'soft', motion: 'pulse' }), shape('half', '-8%', '82%', '30%'), picturePart],
-      copy: [kicker('You hung out'), huge(count), note(`${count === 1 ? 'time' : 'times'}.${compare}`)],
+      copy: [kicker('Βγήκατε'), huge(count), note(`${count === 1 ? 'φορά' : 'φορές'}.${compare}`)],
     };
   });
 
@@ -83,12 +83,12 @@ function buildSlides({ ctx, state, period, label, replay }) {
   if (stats.totalMinutes >= 60) {
     add('black', () => {
       const { longest, latest } = stats;
-      const lines = [`Longest night: ${duration(longest.minutes)} on ${fmtDay(longest.day, { day: 'numeric', month: 'long' })}${longest.places[0] ? ` at ${longest.places[0]}` : ''}.`];
-      if (latest) lines.push(`Latest home: ${person(latest.friendId)?.name} at ${fmtTime(latest.at)}.`);
+      const lines = [`Μεγαλύτερη βραδιά: ${duration(longest.minutes)} στις ${fmtDay(longest.day, { day: 'numeric', month: 'long' })}${longest.places[0] ? `, ${longest.places[0]}` : ''}.`];
+      if (latest) lines.push(`Τελευταίος σπίτι: ${person(latest.friendId)?.name} στις ${fmtTime(latest.at)}.`);
       const clock = h('div', { class: 'w-clock' }, h('i', { class: 'hour' }), h('i', { class: 'minute' }), Array.from({ length: 12 }, (_, i) => h('span', { style: { '--a': `${i * 30}deg` } })));
       return {
         art: [shape('burst', '68%', '-4%', '36%', { motion: 'spin' }), shape('zigzag', '-6%', '84%', '34%'), shape('spark', '6%', '6%', '16%', { tone: 'ink', motion: 'pulse' }), fitted('w-centered', clock)],
-        copy: [kicker('Time spent together'), huge(stats.totalMinutes / 60, (n) => `${Math.round(n)}h`), note(lines.join(' '))],
+        copy: [kicker('Χρόνος μαζί'), huge(stats.totalMinutes / 60, (n) => `${Math.round(n)}ω`), note(lines.join(' '))],
       };
     });
   }
@@ -99,7 +99,7 @@ function buildSlides({ ctx, state, period, label, replay }) {
       const order = [1, 2, 3, 4, 5, 6, 0];
       return {
         art: [shape('flower', '78%', '-8%', '28%', { motion: 'spin' }), shape('checker', '-10%', '-6%', '24%', { tone: 'soft' }), chart(order.map((d) => stats.weekdays[d]), order.map((d) => WEEKDAYS[d].slice(0, 2)), order.indexOf(stats.topWeekday))],
-        copy: [kicker('Your day was'), title(WEEKDAYS[stats.topWeekday]), stats.weekStreak > 1 && note(`Best streak: ${stats.weekStreak} weeks in a row.`)],
+        copy: [kicker('Η μέρα σας'), title(WEEKDAYS[stats.topWeekday]), stats.weekStreak > 1 && note(`Καλύτερο σερί: ${stats.weekStreak} εβδομάδες στη σειρά.`)],
       };
     });
   }
@@ -110,9 +110,9 @@ function buildSlides({ ctx, state, period, label, replay }) {
       art: [
         shape('squiggle', '66%', '-4%', '36%'), shape('triangle', '-6%', '80%', '24%', { motion: 'spin' }),
         fitted('w-ranks', stats.places.slice(0, 3).map((p, i) => h('div', { style: delay(0.25 + i * 0.18) },
-          h('b', null, String(i + 1)), h('span', { 'data-fit': true }, p.place), h('small', null, plural(p.count, ['visit', 'visits']))))),
+          h('b', null, String(i + 1)), h('span', { 'data-fit': true }, p.place), h('small', null, plural(p.count, ['φορά', 'φορές']))))),
       ],
-      copy: [kicker('The spot'), title(stats.topPlace.place), note(`${plural(stats.places.length, ['place', 'different places'])} in total.`)],
+      copy: [kicker('Το στέκι'), title(stats.topPlace.place), note(`${plural(stats.places.length, ['μέρος', 'διαφορετικά μέρη'])} συνολικά.`)],
     }));
   }
 
@@ -124,9 +124,9 @@ function buildSlides({ ctx, state, period, label, replay }) {
       return {
         art: coins.map(([x, y, size], i) => h('span', { class: 'w-coin', style: { left: `${x}%`, top: `${y}%`, '--s': `${size}px`, ...delay(0.15 + i * 0.12) } }, '\u20ac')),
         copy: [
-          kicker('Money that left your pockets'),
+          kicker('Λεφτά που έφυγαν από τις τσέπες σας'),
           huge(stats.totalPaid, (n) => money(n === stats.totalPaid ? n : Math.round(n))),
-          note(`${money(Math.round(stats.totalPaid / stats.hangoutCount))} a night on average.${top ? ` Biggest bill: ${money(stats.bill.amount)}, paid by ${top.name}.` : ''}`),
+          note(`${money(Math.round(stats.totalPaid / stats.hangoutCount))} τη βραδιά κατά μέσο όρο.${top ? ` Μεγαλύτερος λογαριασμός: ${money(stats.bill.amount)}, από ${top.name}.` : ''}`),
         ],
       };
     });
@@ -141,7 +141,7 @@ function buildSlides({ ctx, state, period, label, replay }) {
         art: [shape('star', '82%', '-6%', '22%', { motion: 'spin' }), shape('rings', '-10%', '76%', '30%', { tone: 'soft' }),
           fitted(`w-photos${pick.length === 1 ? ' one' : ''}`, pick.map((p, i) => h('span', { style: { '--r': `${[-5, 4, 3, -4, -3, 5][i]}deg`, ...delay(0.2 + i * 0.16) } },
             h('img', { alt: '', crossorigin: 'anonymous', src: ctx.gallery.src('thumb', p.id, library.list.ticket) }))))],
-        copy: [kicker('There is proof'), huge(photos.length), note(photos.length === 1 ? 'photo in the gallery.' : 'photos in the gallery.')],
+        copy: [kicker('Υπάρχουν αποδείξεις'), huge(photos.length), note(photos.length === 1 ? 'φωτογραφία στο gallery.' : 'φωτογραφίες στο gallery.')],
       };
     });
   }
@@ -154,7 +154,7 @@ function buildSlides({ ctx, state, period, label, replay }) {
       return {
         art: [shape('burst', '-12%', '-10%', '34%', { tone: 'soft', motion: 'spin' }), shape('zigzag', '68%', '86%', '34%'),
           fitted(`w-cluster${crowd.length > 6 ? ' many' : ''}`, crowd.map((f, i) => h('span', { style: delay(0.2 + i * 0.1) }, picture(f, 'w-face'))))],
-        copy: [kicker('Biggest turnout'), title(`${crowd.length} of you`), note(`${fmtDay(stats.turnout.day, { weekday: 'long', day: 'numeric', month: 'long' })}${place ? ` at ${place}` : ''}.`)],
+        copy: [kicker('Μεγαλύτερη παρέα'), title(`${crowd.length} άτομα`), note(`${fmtDay(stats.turnout.day, { weekday: 'long', day: 'numeric', month: 'long' })}${place ? `, ${place}` : ''}.`)],
       };
     });
   }
@@ -207,7 +207,7 @@ function buildSlides({ ctx, state, period, label, replay }) {
       return {
         art: [shape('spark', '4%', '6%', '16%', { tone: 'ink', motion: 'pulse' }), shape('heart', '80%', '6%', '16%', { motion: 'pulse', delay: 0.7 }), shape('rings', '-8%', '74%', '30%', { tone: 'soft' }),
           fitted('w-duo', shape('heart', 'calc(50% - 42vw)', 'calc(50% - 40vw)', '84vw', { tone: 'soft', motion: 'pulse' }), pair.map((f) => picture(f, 'w-face')))],
-        copy: [kicker('Inseparable'), h('h2', { class: 'w-title long', 'data-fit': true }, names(pair)), note(`Out together ${stats.topDuo.count} times.${others.length ? ` Next: ${others.join(', ')}.` : ''}`)],
+        copy: [kicker('Αχώριστοι'), h('h2', { class: 'w-title long', 'data-fit': true }, names(pair)), note(`Έξω μαζί ${stats.topDuo.count} φορές.${others.length ? ` Μετά: ${others.join(', ')}.` : ''}`)],
         party: true,
       };
     });
@@ -220,9 +220,9 @@ function buildSlides({ ctx, state, period, label, replay }) {
         fitted('w-podium', [1, 0, 2].map((rank) => {
           const p = active[rank];
           return h('div', { class: `p${rank + 1}`, style: delay([1.1, 0.7, 0.3][rank]) },
-            picture(p, 'w-face'), h('b', { 'data-fit': true }, p.name), h('small', null, plural(p.attended, ['night', 'nights'])), h('i', null, String(rank + 1)));
+            picture(p, 'w-face'), h('b', { 'data-fit': true }, p.name), h('small', null, plural(p.attended, ['βράδυ', 'βράδια'])), h('i', null, String(rank + 1)));
         }))],
-      copy: [kicker('Who showed up most'), title('Podium')],
+      copy: [kicker('Ποιος ήρθε πιο πολύ'), title('Βάθρο')],
       party: true,
     }));
   }
@@ -233,7 +233,7 @@ function buildSlides({ ctx, state, period, label, replay }) {
     add('pink', () => ({
       art: [shape('flower', '-8%', '0', '26%', { motion: 'spin' }), shape('flower', '80%', '76%', '24%', { motion: 'spin' }),
         fitted(`w-cluster${cakes.length === 1 ? ' one' : ''}`, cakes.map((f, i) => h('span', { style: delay(0.2 + i * 0.15) }, picture(f, 'w-face'))))],
-      copy: [kicker('Birthday of the month'), h('h2', { class: 'w-title long', 'data-fit': true }, names(cakes)), note('One more year older. Someone owes a round.')],
+      copy: [kicker('Γενέθλια του μήνα'), h('h2', { class: 'w-title long', 'data-fit': true }, names(cakes)), note('Ένα χρόνο μεγαλύτερος. Κάποιος χρωστάει κέρασμα.')],
       party: true,
     }));
   }
@@ -252,17 +252,17 @@ function buildSlides({ ctx, state, period, label, replay }) {
           h('h3', { 'data-fit': true }, p.name),
           h('div', { class: 'w-chips' }, (won.length ? won : ['The Wildcard']).map((t) => h('span', null, t))),
           h('div', { class: 'w-grid' },
-            cell(`${Math.round(p.rate * 100)}%`, 'showed up'),
-            cell(String(p.attended), 'nights'),
-            cell(String(p.ideas), 'ideas'),
-            cell(String(p.firstIn), 'first in'),
-            cell(String(p.lastOut), 'last out'),
-            cell(money(p.paidTotal), 'paid')),
+            cell(`${Math.round(p.rate * 100)}%`, 'παρουσία'),
+            cell(String(p.attended), 'βράδια'),
+            cell(String(p.ideas), 'ιδέες'),
+            cell(String(p.firstIn), 'ήρθε πρώτος'),
+            cell(String(p.lastOut), 'έφυγε τελευταίος'),
+            cell(money(p.paidTotal), 'πλήρωσε')),
           h('button', { type: 'button', class: 'w-back', 'aria-label': 'Someone else', onClick: list }, icon('back'))));
         squeeze(art);
       };
       list();
-      return { art: [art], copy: [title('Your card')] };
+      return { art: [art], copy: [title('Η κάρτα σου')] };
     }, { hold: true });
   }
 
@@ -271,11 +271,11 @@ function buildSlides({ ctx, state, period, label, replay }) {
     art: [fitted('w-poster',
       h('div', { class: 'w-head' }, h('small', null, `RokaPls ${label}`), h('h3', null, 'Wrapped')),
       h('div', { class: 'w-totals' },
-        h('div', null, h('b', null, String(stats.hangoutCount)), h('span', null, 'hangouts')),
-        h('div', null, h('b', null, stats.totalMinutes ? `${Math.round(stats.totalMinutes / 60)}h` : String(active.length)), h('span', null, stats.totalMinutes ? 'together' : 'people')),
-        h('div', null, h('b', { 'data-fit': true }, money(Math.round(stats.totalPaid))), h('span', null, 'spent'))),
+        h('div', null, h('b', null, String(stats.hangoutCount)), h('span', null, 'έξοδοι')),
+        h('div', null, h('b', null, stats.totalMinutes ? `${Math.round(stats.totalMinutes / 60)}ω` : String(active.length)), h('span', null, stats.totalMinutes ? 'μαζί' : 'άτομα')),
+        h('div', null, h('b', { 'data-fit': true }, money(Math.round(stats.totalPaid))), h('span', null, 'ξοδέψατε'))),
       h('div', { class: 'w-list' }, stats.awards.map((a) => h('div', null, h('span', null, a.title), h('b', { 'data-fit': true }, who(people(a.ids), active.length))))),
-      stats.topPlace && h('p', { class: 'w-spot' }, h('span', null, 'Spot'), h('b', { 'data-fit': true }, stats.topPlace.place)))],
+      stats.topPlace && h('p', { class: 'w-spot' }, h('span', null, 'Στέκι'), h('b', { 'data-fit': true }, stats.topPlace.place)))],
     copy: [h('div', { class: 'w-end' }, h('button', { type: 'button', class: 'w-back', 'aria-label': 'Play again', onClick: replay }, icon('replay')))],
     party: true,
   }), { hold: true });

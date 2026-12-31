@@ -10,7 +10,7 @@ export function createGallery(token, { url = GALLERY_URL, fetch = (...args) => g
     if (key) headers['X-Owner-Key'] = key;
     const response = await fetch(url + path, { ...options, headers, cache: 'no-store' });
     const body = await response.json().catch(() => ({}));
-    if (!response.ok) throw Object.assign(new Error(body.error || `Server answered ${response.status}`), { status: response.status });
+    if (!response.ok) throw Object.assign(new Error(body.error || `Ο server απάντησε ${response.status}`), { status: response.status });
     return body;
   }
   return {

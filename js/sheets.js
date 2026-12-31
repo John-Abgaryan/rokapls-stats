@@ -55,7 +55,7 @@ export function friendSheet(ctx, friendId, hangoutId, back) {
     };
 
     const header = sheetHead(friend, friend.name,
-      past ? fmtDay(given.day) : rank ? `Arrived ${ordinal(rank)} tonight` : hangout ? 'Not marked as arrived yet' : null);
+      past ? fmtDay(given.day) : rank ? `Ήρθε ${ordinal(rank)} απόψε` : hangout ? 'Δεν έχει έρθει ακόμα' : null);
 
     const chip = (label, value) => h('button', {
       type: 'button',
@@ -81,7 +81,7 @@ export function friendSheet(ctx, friendId, hangoutId, back) {
 
     const times = h('div', { class: `times${past ? ' past' : ''}` },
       !past && [chip('Now', 0), chip('−5m', 5), chip('−15m', 15), chip('−30m', 30)],
-      past && h('span', null, 'Time'),
+      past && h('span', null, 'Ώρα'),
       timeInput,
     );
 
@@ -98,13 +98,13 @@ export function friendSheet(ctx, friendId, hangoutId, back) {
         e.preventDefault();
         const amount = parseAmount(input.value);
         if (input.value.trim() && amount === null) {
-          toast('That amount is not a number');
+          toast('Αυτό το ποσό δεν είναι αριθμός');
           return;
         }
         log(store.action('paid'), amount ?? undefined);
       };
       const form = h('form', { class: 'pay', onSubmit: save },
-        h('label', null, `How much did ${friend.name} pay? (€)`),
+        h('label', null, `Πόσα πλήρωσε ${friend.name}; (€)`),
         input,
         h('div', { class: 'row' },
           h('button', { type: 'button', class: 'btn ghost', onClick: () => { payMode = false; sheet.refresh(); } }, 'Back'),
@@ -119,9 +119,9 @@ export function friendSheet(ctx, friendId, hangoutId, back) {
       const payments = action.id === 'paid' ? hangout?.events.filter((e) => e.friendId === friendId && e.type === 'paid') ?? [] : [];
       const sum = payments.reduce((s, e) => s + (e.amount ?? 0), 0);
       const note = done
-        ? `Logged ${fmtTime(done.at)}, tap to edit`
+        ? `Καταγράφηκε ${fmtTime(done.at)}, πάτα για αλλαγή`
         : payments.length
-          ? `${sum ? money(sum) : plural(payments.length, ['time', 'times'])} so far`
+          ? `${sum ? money(sum) : plural(payments.length, ['φορά', 'φορές'])} ως τώρα`
           : null;
       return h('button', {
         type: 'button',
@@ -152,28 +152,28 @@ export function eventSheet(ctx, hangoutId, eventId, back) {
   openSheet(() => {
     const hangout = store.hangout(hangoutId);
     const event = hangout?.events.find((e) => e.id === eventId);
-    if (!event) return h('p', null, 'This entry no longer exists.');
+    if (!event) return h('p', null, 'Αυτή η καταχώρηση δεν υπάρχει πια.');
     const friend = store.friend(event.friendId);
     const time = h('input', { type: 'time', class: 'field', value: fmtTime(event.at), required: true });
     const amount = event.type === 'paid'
-      ? h('input', { type: 'text', inputmode: 'decimal', class: 'field', value: event.amount ?? '', placeholder: 'No amount', maxlength: 12 })
+      ? h('input', { type: 'text', inputmode: 'decimal', class: 'field', value: event.amount ?? '', placeholder: 'Χωρίς ποσό', maxlength: 12 })
       : null;
     const done = () => (back ? back() : closeSheet());
 
     return [
-      sheetHead(friend, friend?.name ?? 'Unknown', store.action(event.type)?.label ?? event.type),
+      sheetHead(friend, friend?.name ?? 'Άγνωστος', store.action(event.type)?.label ?? event.type),
       h('form', {
         class: 'stack',
         onSubmit: (e) => {
           e.preventDefault();
           const value = amount ? parseAmount(amount.value) : undefined;
-          if (amount && amount.value.trim() && value === null) return toast('That amount is not a number');
+          if (amount && amount.value.trim() && value === null) return toast('Αυτό το ποσό δεν είναι αριθμός');
           store.updateEvent(hangoutId, eventId, { at: time.value ? timeOnDay(hangout.day, time.value) : undefined, amount: value });
           done();
         },
       },
-        h('label', { class: 'label' }, 'Time', time),
-        amount && h('label', { class: 'label' }, 'Amount (€)', amount),
+        h('label', { class: 'label' }, 'Ώρα', time),
+        amount && h('label', { class: 'label' }, 'Ποσό (€)', amount),
         h('button', { type: 'submit', class: 'btn primary' }, 'Save'),
       ),
       h('button', {
@@ -182,7 +182,7 @@ export function eventSheet(ctx, hangoutId, eventId, back) {
         onClick: () => {
           const undo = store.deleteEvent(hangoutId, eventId);
           done();
-          toast('Entry removed', 'Undo', undo);
+          toast('Η καταχώρηση αφαιρέθηκε', 'Undo', undo);
         },
       }, 'Remove entry'),
     ];
@@ -200,7 +200,7 @@ export function timeline(ctx, hangout, back) {
       const cells = [
         h('time', null, fmtTime(e.at)),
         picture(friend, 'dot'),
-        h('span', { class: 'who' }, friend?.name ?? 'Unknown'),
+        h('span', { class: 'who' }, friend?.name ?? 'Άγνωστος'),
         h('span', { class: 'what' }, label, extra && h('b', null, extra)),
       ];
       return h('li', { style: { '--i': Math.min(i, 8) } }, ctx.admin
@@ -223,9 +223,9 @@ export function spotTags(ctx, { places = [], onChange = () => {}, placeholder })
 }
 
 export function placeForm(ctx, hangout) {
-  const spots = spotTags(ctx, { places: hangout.places, placeholder: 'Where are you?', onChange: (places) => ctx.store.setPlaces(hangout.id, places) });
+  const spots = spotTags(ctx, { places: hangout.places, placeholder: 'Πού είστε;', onChange: (places) => ctx.store.setPlaces(hangout.id, places) });
   return h('div', { class: 'place' },
-    h('span', { 'aria-hidden': 'true' }, 'Spot'),
+    h('span', { 'aria-hidden': 'true' }, 'Στέκι'),
     spots.box,
     spots.list);
 }
@@ -235,31 +235,31 @@ export function hangoutSheet(ctx, hangoutId) {
   const { store } = ctx;
   openSheet(() => {
     const hangout = store.hangout(hangoutId);
-    if (!hangout) return h('p', null, 'This hangout no longer exists.');
+    if (!hangout) return h('p', null, 'Αυτή η έξοδος δεν υπάρχει πια.');
     const reopen = () => hangoutSheet(ctx, hangoutId);
     const heading = sheetHead(null, fmtDay(hangout.day, { weekday: 'long', day: 'numeric', month: 'long' }), hangout.day.slice(0, 4));
     if (!ctx.admin) {
       return [
         heading,
-        hangout.places.length > 0 && h('p', { class: 'spot-line' }, h('span', null, 'Spot'), h('b', null, hangout.places.join(', '))),
+        hangout.places.length > 0 && h('p', { class: 'spot-line' }, h('span', null, 'Στέκι'), h('b', null, hangout.places.join(', '))),
         hangout.events.length
           ? [sectionTitle('Timeline'), timeline(ctx, hangout)]
-          : h('p', { class: 'muted' }, 'Nothing was logged.'),
+          : h('p', { class: 'muted' }, 'Δεν καταγράφηκε τίποτα.'),
       ];
     }
     return [
       heading,
       placeForm(ctx, hangout),
-      sectionTitle('Add for'),
+      sectionTitle('Πρόσθεσε σε'),
       h('div', { class: 'strip' }, store.activeFriends().map((f) =>
         h('button', { type: 'button', class: 'mini', onClick: () => friendSheet(ctx, f.id, hangoutId, reopen) }, picture(f, 'md'), h('span', null, f.name)))),
       hangout.events.length
         ? [sectionTitle('Timeline'), timeline(ctx, hangout, reopen)]
-        : h('p', { class: 'muted' }, 'Nothing logged yet.'),
+        : h('p', { class: 'muted' }, 'Τίποτα ακόμα.'),
       confirmButton('Delete hangout', () => {
         const undo = store.deleteHangout(hangoutId);
         closeSheet();
-        toast('Hangout deleted', 'Undo', undo);
+        toast('Η έξοδος διαγράφηκε', 'Undo', undo);
       }),
     ];
   });

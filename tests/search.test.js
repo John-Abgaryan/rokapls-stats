@@ -42,5 +42,9 @@ test('search matches every tag', () => {
   assert.deepEqual(find({ kind: 'spot', label: 'latina' }), ['2026-12-05']);
   assert.deepEqual(find({ kind: 'text', label: 'novem' }), ['2026-11-02']);
   assert.deepEqual(find({ kind: 'text', label: 'saturday' }), ['2026-12-05']);
+  // Greek too, with or without accents
+  assert.deepEqual(find({ kind: 'text', label: 'Σάββατο' }), ['2026-12-05']);
+  assert.deepEqual(find({ kind: 'text', label: 'σαββατο' }), ['2026-12-05']);
+  assert.deepEqual(find({ kind: 'text', label: 'νοεμβρ' }), ['2026-11-02']);
   assert.deepEqual(find({ kind: 'text', label: 'nothing' }), []);
 });

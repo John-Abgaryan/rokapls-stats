@@ -3,15 +3,23 @@
 const WEEKDAYS = ['sunday', 'monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday'];
 const MONTHS = ['january', 'february', 'march', 'april', 'may', 'june', 'july', 'august', 'september', 'october', 'november', 'december'];
 
+const GREEK_DAYS = ['Κυριακή', 'Δευτέρα', 'Τρίτη', 'Τετάρτη', 'Πέμπτη', 'Παρασκευή', 'Σάββατο'];
+const GREEK_MONTHS = ['Ιανουάριος Ιανουαρίου', 'Φεβρουάριος Φεβρουαρίου', 'Μάρτιος Μαρτίου', 'Απρίλιος Απριλίου', 'Μάιος Μαΐου', 'Ιούνιος Ιουνίου', 'Ιούλιος Ιουλίου', 'Αύγουστος Αυγούστου', 'Σεπτέμβριος Σεπτεμβρίου', 'Οκτώβριος Οκτωβρίου', 'Νοέμβριος Νοεμβρίου', 'Δεκέμβριος Δεκεμβρίου'];
+
+/** Lower case and without accents, so Greek is found however it is typed. */
+const plain = (text) => text.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+
 /** Everything about a hangout that free text can find. */
 function words(hangout, friendName, actionLabel) {
   const [year, month, day] = hangout.day.split('-').map(Number);
-  return [
+  const weekday = new Date(year, month - 1, day).getDay();
+  return plain([
     ...hangout.places,
     ...hangout.events.map((e) => friendName(e.friendId)),
     ...hangout.events.map((e) => actionLabel(e.type)),
-    `${WEEKDAYS[new Date(year, month - 1, day).getDay()]} ${day} ${MONTHS[month - 1]} ${year}`,
-  ].join(' | ').toLowerCase();
+    `${WEEKDAYS[weekday]} ${day} ${MONTHS[month - 1]} ${year}`,
+    `${GREEK_DAYS[weekday]} ${day} ${GREEK_MONTHS[month - 1]} ${year}`,
+  ].join(' | '));
 }
 
 /**
@@ -26,6 +34,6 @@ export function searchHangouts(hangouts, filters, { friendName, actionLabel }) {
     if (filter.kind === 'action') {
       return hangout.events.some((e) => e.type === filter.id && (!members.length || members.includes(e.friendId)));
     }
-    return words(hangout, friendName, actionLabel).includes(filter.label.toLowerCase());
+    return words(hangout, friendName, actionLabel).includes(plain(filter.label));
   }));
 }

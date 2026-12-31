@@ -13,7 +13,7 @@ export function standinExpiry(now = Date.now()) {
   return new Date(y, m - 1, d + 1, 12).getTime();
 }
 
-const until = (expires) => `${new Date(expires).toLocaleDateString('en-GB', { weekday: 'long' })} ${fmtTime(expires)}`;
+const until = (expires) => `${new Date(expires).toLocaleDateString('el-GR', { weekday: 'long' })} ${fmtTime(expires)}`;
 
 // ---------- the admin's phone ----------
 
@@ -50,7 +50,7 @@ function reviewSheet(ctx) {
       ctx.refresh();
       return true;
     } catch (error) {
-      toast(error.status ? error.message : 'No connection');
+      toast(error.status ? error.message : 'Δεν υπάρχει σύνδεση');
       return false;
     }
   };
@@ -59,13 +59,13 @@ function reviewSheet(ctx) {
     const done = await finish(async () => {
       added = nights.map((night) => ctx.store.mergeNight(night)).filter(Boolean);
       // Keep it on the server rather than lose it.
-      if (!added.length) throw Object.assign(new Error('Nobody in it is in your crew, so it was not added'), { status: 400 });
+      if (!added.length) throw Object.assign(new Error('Κανείς από αυτούς δεν είναι στο Gang, οπότε δεν μπήκε'), { status: 400 });
       await ctx.gallery.endStandin();
-    }, 'Added to your stats');
+    }, 'Μπήκε στα stats σου');
     if (done) hangoutSheet(ctx, added.at(-1).id); // show where it went
   };
   openSheet(() => [
-    h('header', { class: 'sheet-head' }, h('div', null, h('h2', null, `${name}’s night`))),
+    h('header', { class: 'sheet-head' }, h('div', null, h('h2', null, `Βραδιά: ${name}`))),
     nights.map((night) => [
       sectionTitle([fmtDay(night.day, { weekday: 'short', day: 'numeric', month: 'short' }), night.places.join(' + ')].filter(Boolean).join(' · ')),
       timeline({ ...ctx, admin: false }, night),
@@ -75,25 +75,25 @@ function reviewSheet(ctx) {
       class: 'btn primary accept-night',
       onClick: accept,
     }, 'Accept'),
-    confirmButton('Discard', () => finish(() => ctx.gallery.discardNight(), 'Discarded')),
+    confirmButton('Discard', () => finish(() => ctx.gallery.discardNight(), 'Απορρίφθηκε')),
   ]);
 }
 
 export function inboxBanner(ctx) {
   if (!inbox.night || !inbox.pass) return null;
   return h('button', { type: 'button', class: 'banner inbox', onClick: () => reviewSheet(ctx) },
-    h('p', null, h('b', null, `${inbox.pass.name} sent a night. `), 'Tap to check it.'),
+    h('p', null, h('b', null, `${inbox.pass.name}: έστειλε βραδιά. `), 'Πάτα να τη δεις.'),
     h('span', null, '›'));
 }
 
 async function share(pass) {
-  const text = `You're the RokaPls stand-in. Open ${location.origin}${location.pathname}, tap "I'm the stand-in" and enter ${pass.code}`;
+  const text = `Είσαι το RokaPls stand-in. Άνοιξε το ${location.origin}${location.pathname}, πάτα "I'm the stand-in" και γράψε ${pass.code}`;
   try {
     if (navigator.share) return await navigator.share({ text });
     await navigator.clipboard.writeText(text);
-    toast('Copied');
+    toast('Αντιγράφηκε');
   } catch (error) {
-    if (error.name !== 'AbortError') toast('Could not share. Read them the code.');
+    if (error.name !== 'AbortError') toast('Δεν στάλθηκε. Πες του τον κωδικό.');
   }
 }
 
@@ -105,17 +105,17 @@ export function standinSection(ctx) {
       await call();
       await checkInbox(ctx);
     } catch (error) {
-      toast(error.status ? error.message : 'No connection');
+      toast(error.status ? error.message : 'Δεν υπάρχει σύνδεση');
     }
     draw();
   };
   const draw = () => {
     const { pass } = inbox;
     let parts;
-    if (!ctx.publisher.connected) parts = [h('p', { class: 'muted' }, 'Connect your GitHub key first.')];
+    if (!ctx.publisher.connected) parts = [h('p', { class: 'muted' }, 'Σύνδεσε πρώτα το GitHub key.')];
     else if (pass) {
       parts = [
-        h('p', null, h('b', null, pass.name), ` until ${until(pass.expires)}`),
+        h('p', null, h('b', null, pass.name), ` μέχρι ${until(pass.expires)}`),
         h('div', { class: 'code' }, pass.code),
         inboxBanner(ctx),
         h('button', { type: 'button', class: 'btn primary share-code', onClick: () => share(pass) }, 'Send them the code'),
@@ -133,7 +133,7 @@ export function standinSection(ctx) {
   };
   draw();
   checkInbox(ctx).then(draw);
-  return h('section', null, sectionTitle('Stand-in for tonight'), body);
+  return h('section', null, sectionTitle('Stand-in για απόψε'), body);
 }
 
 // ---------- the friend's phone ----------
@@ -156,7 +156,7 @@ export function standinMode(ctx, { onChange, storage = window.localStorage }) {
   if (session && !(session.expires > Date.now())) session = null;
   let available = false;
 
-  const adminName = () => ctx.store.state.friends.find((f) => personFor(f)?.admin)?.name ?? 'the admin';
+  const adminName = () => ctx.store.state.friends.find((f) => personFor(f)?.admin)?.name ?? 'admin';
   const save = (value) => {
     session = value;
     if (value) storage.setItem(SESSION, JSON.stringify(value));
@@ -192,9 +192,9 @@ export function standinMode(ctx, { onChange, storage = window.localStorage }) {
     const nights = draft.state.hangouts.filter((x) => x.events.length).slice(-3);
     try {
       await ctx.gallery.sendNight(session.code, nights);
-      toast(`Sent to ${adminName()}`);
+      toast(`Στάλθηκε στον ${adminName()}`);
     } catch (error) {
-      toast(error.status ? error.message : 'No connection. Try again.');
+      toast(error.status ? error.message : 'Δεν υπάρχει σύνδεση. Δοκίμασε ξανά.');
       if (error.status === 403) check();
     }
   }
@@ -212,14 +212,14 @@ export function standinMode(ctx, { onChange, storage = window.localStorage }) {
             if (!code) return;
             try {
               const reply = await ctx.gallery.standin(code);
-              if (!reply.pass) return toast('Wrong code');
+              if (!reply.pass) return toast('Λάθος κωδικός');
               save({ code, ...reply.pass });
               seed();
               closeSheet();
               onChange();
               ctx.go('home');
             } catch {
-              toast('No connection');
+              toast('Δεν υπάρχει σύνδεση');
             }
           },
         }, input, h('button', { type: 'submit', class: 'btn primary' }, 'Start')),

@@ -24,22 +24,22 @@ const METRICS = [
 function friendStats(ctx, p, stats) {
   openSheet(() => {
     const cell = (value, label) => h('div', { class: 'number' }, h('b', null, value), h('span', null, label));
-    const custom = Object.entries(p.custom).map(([id, n]) => cell(String(n), ctx.store.action(id)?.label ?? 'Other'));
+    const custom = Object.entries(p.custom).map(([id, n]) => cell(String(n), ctx.store.action(id)?.label ?? 'Άλλο'));
     const titles = stats.awards.filter((a) => a.ids.includes(p.id)).map((a) => a.title);
     return [
-      h('header', { class: 'sheet-head' }, picture(p, 'lg'), h('div', null, h('h2', null, p.name), h('p', null, `${personFor(p)?.admin ? 'Admin. ' : ''}Showed up to ${Math.round(p.rate * 100)}% of hangouts`))),
+      h('header', { class: 'sheet-head' }, picture(p, 'lg'), h('div', null, h('h2', null, p.name), h('p', null, `${personFor(p)?.admin ? 'Admin. ' : ''}Ήρθε στο ${Math.round(p.rate * 100)}% των εξόδων`))),
       titles.length > 0 && h('p', { class: 'titles' }, titles.join(' / ')),
       h('div', { class: 'numbers small-numbers' },
-        cell(String(p.attended), 'Hangouts'),
-        cell(String(p.ideas), 'Ideas'),
-        cell(String(p.firstIn), 'Arrived first'),
-        cell(String(p.lastIn), 'Arrived last'),
-        cell(String(p.firstOut), 'Left first'),
-        cell(String(p.lastOut), 'Left last'),
-        cell(String(p.payments), 'Times paid'),
-        cell(money(p.paidTotal), 'Total paid'),
-        cell(p.avgLate === null ? '–' : `+${duration(p.avgLate)}`, 'Avg. after first'),
-        cell(p.avgStay === null ? '–' : duration(p.avgStay), 'Avg. stay'),
+        cell(String(p.attended), 'Έξοδοι'),
+        cell(String(p.ideas), 'Ιδέες'),
+        cell(String(p.firstIn), 'Ήρθε πρώτος'),
+        cell(String(p.lastIn), 'Ήρθε τελευταίος'),
+        cell(String(p.firstOut), 'Έφυγε πρώτος'),
+        cell(String(p.lastOut), 'Έφυγε τελευταίος'),
+        cell(String(p.payments), 'Φορές που πλήρωσε'),
+        cell(money(p.paidTotal), 'Σύνολο που πλήρωσε'),
+        cell(p.avgLate === null ? '–' : `+${duration(p.avgLate)}`, 'Μ.ο. μετά τον πρώτο'),
+        cell(p.avgStay === null ? '–' : duration(p.avgStay), 'Μ.ο. παραμονής'),
         custom),
     ];
   });
@@ -63,7 +63,7 @@ function wrappedCards(ctx) {
   const closed = (text) => h('div', { class: 'wrapped-locked' }, h('b', null, 'Wrapped'), h('p', null, text));
   if (!month) {
     const opens = nextWrapOpening(today);
-    return closed(`Locked. ${monthName(opens.slice(0, 7))}’s opens on ${fmtDay(opens, { day: 'numeric', month: 'long' })}.`);
+    return closed(`Κλειδωμένο. Ανοίγει στις ${fmtDay(opens, { day: 'numeric', month: 'long' })}.`);
   }
   const periods = [[month, monthName(month)]];
   if (month.endsWith('-12')) periods.push([Number(month.slice(0, 4)), month.slice(0, 4)]);
@@ -79,7 +79,7 @@ function wrappedCards(ctx) {
     loadPhotos(ctx); // so the photo slide and the song are ready when Play is tapped
     loadMusic(ctx);
   }
-  return cards.length ? h('div', { class: 'stack' }, cards) : closed(`Nothing to wrap for ${monthName(month)} yet.`);
+  return cards.length ? h('div', { class: 'stack' }, cards) : closed('Δεν υπάρχει ακόμα κάτι για Wrapped.');
 }
 
 /** How many awards show on the page itself. The rest are behind "Show all". */
@@ -137,7 +137,7 @@ function periodMenu(ctx, years) {
     }, text);
     return [
       h('header', { class: 'sheet-head' },
-        h('div', { class: 'grow' }, h('h2', null, 'Show')),
+        h('div', { class: 'grow' }, h('h2', null, 'Εμφάνιση')),
         h('button', { type: 'button', class: 'sheet-close', 'aria-label': 'Close', onClick: () => menu.close() }, icon('close'))),
       item('All time', mode === 'all', () => (mode = 'all')),
       years.map((y) => item(String(y), mode === 'year' && chosen.year === y, () => {
@@ -151,7 +151,7 @@ function periodMenu(ctx, years) {
 export function renderStats(ctx) {
   const { store } = ctx;
   const years = yearsWithData(store.state);
-  if (!years.length) return [pageTitle('Stats'), previewButton(ctx), noData(ctx, 'No stats yet')];
+  if (!years.length) return [pageTitle('Stats'), previewButton(ctx), noData(ctx, 'Δεν υπάρχουν stats ακόμα')];
 
   const months = monthsWithData(store.state); // oldest first
   if (!months.includes(chosen.month)) chosen.month = months[months.length - 1];
@@ -160,7 +160,7 @@ export function renderStats(ctx) {
   const label = mode === 'month' ? `${monthName(period)} ${period.slice(0, 4)}` : String(period ?? 'All time');
   const stats = computeStats(store.state, period);
   const header = h('header', { class: 'page-title stats-title' },
-    h('div', null, h('h1', null, 'Stats'), h('p', null, mode === 'year' ? `All of ${period}` : label)),
+    h('div', null, h('h1', null, 'Stats'), h('p', null, mode === 'year' ? `Όλο το ${period}` : label)),
     h('button', { type: 'button', class: 'menu-button', 'aria-label': 'Whole years and all time', onClick: () => periodMenu(ctx, years) }, icon('menu')));
   const number = (value, text, format) => h('div', { class: 'number' }, countUp(h('b'), value, format), h('span', null, text));
 
@@ -195,11 +195,11 @@ export function renderStats(ctx) {
     header,
     monthPicker(ctx, months),
     h('div', { class: 'numbers' },
-      number(stats.hangoutCount, stats.hangoutCount === 1 ? 'hangout' : 'hangouts'),
-      number(stats.weekStreak, 'week streak (best)'),
-      stats.totalPaid > 0 ? number(stats.totalPaid, 'paid in total', (n) => money(n === stats.totalPaid ? n : Math.round(n))) : number(stats.paymentsCount, 'payments'),
-      h('div', { class: 'number' }, h('b', null, stats.topWeekday === null ? '–' : WEEKDAYS[stats.topWeekday].slice(0, 3)), h('span', null, 'favourite day'))),
-    stats.topPlace && h('p', { class: 'spot-line' }, h('span', null, 'Favourite spot'), h('b', null, `${stats.topPlace.place} · ${stats.topPlace.count}×`)),
+      number(stats.hangoutCount, stats.hangoutCount === 1 ? 'έξοδος' : 'έξοδοι'),
+      number(stats.weekStreak, 'καλύτερο σερί εβδομάδων'),
+      stats.totalPaid > 0 ? number(stats.totalPaid, 'πληρώθηκαν συνολικά', (n) => money(n === stats.totalPaid ? n : Math.round(n))) : number(stats.paymentsCount, 'πληρωμές'),
+      h('div', { class: 'number' }, h('b', null, stats.topWeekday === null ? '–' : WEEKDAYS[stats.topWeekday].slice(0, 3)), h('span', null, 'αγαπημένη μέρα'))),
+    stats.topPlace && h('p', { class: 'spot-line' }, h('span', null, 'Αγαπημένο στέκι'), h('b', null, `${stats.topPlace.place} · ${stats.topPlace.count}×`)),
     previewButton(ctx),
     wrappedCards(ctx),
     stats.awards.length > 0 && h('section', { class: 'block' },

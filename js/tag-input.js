@@ -34,7 +34,7 @@ export function tagInput({ tags = [], options, toTag, onChange, onType, placehol
         changed();
       },
     }, tag.icon?.(), h('span', null, tag.label), h('i', null, '×'))));
-    input.placeholder = chosen.length ? 'Add more' : placeholder;
+    input.placeholder = chosen.length ? 'Κι άλλο' : placeholder;
   };
 
   const suggest = () => {

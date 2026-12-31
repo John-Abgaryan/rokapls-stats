@@ -95,15 +95,15 @@ async function readJpeg(file, max) {
 }
 
 async function upload(request, env) {
-  if (Number(request.headers.get('Content-Length')) > MAX_PHOTO_BYTES + MAX_THUMB_BYTES + 5000) return json({ error: 'Photo is too big' }, 413);
+  if (Number(request.headers.get('Content-Length')) > MAX_PHOTO_BYTES + MAX_THUMB_BYTES + 5000) return json({ error: 'Η φωτογραφία είναι πολύ μεγάλη' }, 413);
   const form = await request.formData();
   const full = await readJpeg(form.get('full'), MAX_PHOTO_BYTES);
   const thumb = await readJpeg(form.get('thumb'), MAX_THUMB_BYTES);
-  if (!full || !thumb) return json({ error: 'Not a photo this app made' }, 400);
+  if (!full || !thumb) return json({ error: 'Δεν είναι φωτογραφία της εφαρμογής' }, 400);
 
   const bytes = full.length + thumb.length;
   const { data } = await readIndex(env);
-  if (usedBytes(data.photos) + bytes > LIMIT_BYTES) return json({ error: 'The gallery is full' }, 507);
+  if (usedBytes(data.photos) + bytes > LIMIT_BYTES) return json({ error: 'Το gallery γέμισε' }, 507);
 
   const side = (name) => Math.min(10000, Math.max(1, Math.round(Number(form.get(name))) || 1));
   const day = String(form.get('day'));
@@ -143,22 +143,22 @@ async function standin(request, env, url, role) {
 
   // The stand-in may only hand a night over. It changes nothing until the admin accepts it.
   if (url.pathname === '/standin/night' && request.method === 'POST') {
-    if (!isStandin) return json({ error: 'That code is no longer valid' }, 403);
+    if (!isStandin) return json({ error: 'Ο κωδικός δεν ισχύει πια' }, 403);
     const text = await request.text();
-    if (text.length > MAX_NIGHT_BYTES) return json({ error: 'Too much to send' }, 413);
+    if (text.length > MAX_NIGHT_BYTES) return json({ error: 'Πάρα πολλά για να σταλούν' }, 413);
     let hangouts = null;
     try {
       ({ hangouts } = JSON.parse(text));
     } catch {
       // refused below
     }
-    if (!Array.isArray(hangouts) || !hangouts.length || hangouts.length > 3) return json({ error: 'Nothing to send' }, 400);
+    if (!Array.isArray(hangouts) || !hangouts.length || hangouts.length > 3) return json({ error: 'Δεν υπάρχει κάτι να σταλεί' }, 400);
     await saveStandin(env, current.pass, { at: Date.now(), hangouts });
     return json({ ok: true });
   }
 
-  if (role !== 'admin') return json({ error: 'Only the admin can do that' }, 403);
-  if (!(await isOwner(request, env))) return json({ error: 'Connect your GitHub key in Gang first' }, 403);
+  if (role !== 'admin') return json({ error: 'Μόνο ο admin μπορεί' }, 403);
+  if (!(await isOwner(request, env))) return json({ error: 'Σύνδεσε πρώτα το GitHub key στο Gang' }, 403);
   if (url.pathname === '/standin/night' && request.method === 'DELETE') {
     if (current) await saveStandin(env, current.pass, null);
     return json({ ok: true });
@@ -172,7 +172,7 @@ async function standin(request, env, url, role) {
     const name = String(body.name ?? '').slice(0, 30);
     const day = String(body.day ?? '');
     const expires = Math.min(Number(body.expires) || 0, Date.now() + 2 * DAY * 1000);
-    if (!name || !/^\d{4}-\d{2}-\d{2}$/.test(day) || expires <= Date.now()) return json({ error: 'Pick a friend for tonight' }, 400);
+    if (!name || !/^\d{4}-\d{2}-\d{2}$/.test(day) || expires <= Date.now()) return json({ error: 'Διάλεξε φίλο για απόψε' }, 400);
     const letters = [...crypto.getRandomValues(new Uint8Array(6))].map((b) => CODE_LETTERS[b % CODE_LETTERS.length]);
     const pass = { name, day, expires, code: letters.join('') };
     await saveStandin(env, pass, null);
@@ -184,14 +184,14 @@ async function standin(request, env, url, role) {
 async function route(request, env, url) {
   const image = url.pathname.match(/^\/(full|thumb)\/([0-9a-f-]{36})$/);
   if (image && request.method === 'GET') {
-    if (!(await validTicket(env, url.searchParams.get('t')))) return json({ error: 'Link expired' }, 401);
+    if (!(await validTicket(env, url.searchParams.get('t')))) return json({ error: 'Ο σύνδεσμος έληξε' }, 401);
     const object = await env.BUCKET.get(`${image[1]}/${image[2]}.jpg`);
-    if (!object) return json({ error: 'No such photo' }, 404);
+    if (!object) return json({ error: 'Δεν υπάρχει η φωτογραφία' }, 404);
     return new Response(object.body, { headers: { 'Content-Type': 'image/jpeg', 'Cache-Control': 'private, max-age=86400', 'X-Content-Type-Options': 'nosniff' } });
   }
 
   const role = await roleOf(request, env);
-  if (!role) return json({ error: 'Wrong password' }, 401);
+  if (!role) return json({ error: 'Λάθος κωδικός' }, 401);
 
   // The crew's names and pictures, put there by tools/upload-crew.mjs.
   if (url.pathname === '/crew' && request.method === 'GET') {
@@ -216,8 +216,8 @@ async function route(request, env, url) {
   const one = url.pathname.match(/^\/photos\/([0-9a-f-]{36})$/);
   const writing = (url.pathname === '/photos' && request.method === 'POST') || (one && request.method === 'DELETE');
   if (!writing) return json({ error: 'Not found' }, 404);
-  if (role !== 'admin') return json({ error: 'Only the admin can change the gallery' }, 403);
-  if (!(await isOwner(request, env))) return json({ error: 'Connect your GitHub key in Gang first' }, 403);
+  if (role !== 'admin') return json({ error: 'Μόνο ο admin αλλάζει το gallery' }, 403);
+  if (!(await isOwner(request, env))) return json({ error: 'Σύνδεσε πρώτα το GitHub key στο Gang' }, 403);
   if (request.method === 'POST') return upload(request, env);
 
   await updateIndex(env, (photos) => photos.filter((p) => p.id !== one[1]));
@@ -244,7 +244,7 @@ export default {
       response = await route(request, env, new URL(request.url));
     } catch (error) {
       console.error(error);
-      response = json({ error: 'Something went wrong' }, 500);
+      response = json({ error: 'Κάτι πήγε στραβά' }, 500);
     }
     for (const [name, value] of Object.entries(cors)) response.headers.set(name, value);
     return response;
