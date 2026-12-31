@@ -48,8 +48,13 @@ function banners(ctx) {
         },
       }, 'Hide')));
   }
+  if (['conflict', 'denied'].includes(ctx.publisher.state)) {
+    out.push(h('button', { type: 'button', class: 'banner', onClick: () => ctx.go('crew') },
+      h('p', null, h('b', null, 'Visitors are not getting updates. '), 'Open Crew to fix it.'),
+      h('span', null, '›')));
+  }
   const last = store.state.settings.lastBackupAt ?? 0;
-  if (store.state.hangouts.length >= 3 && Date.now() - last > 14 * 86400000) {
+  if (!ctx.publisher.connected && store.state.hangouts.length >= 3 && Date.now() - last > 14 * 86400000) {
     out.push(h('button', { type: 'button', class: 'banner', onClick: () => ctx.go('crew') },
       h('p', null, h('b', null, 'Back up your stats. '), last ? 'It has been over two weeks.' : 'They only live on this phone.'),
       h('span', null, '›')));

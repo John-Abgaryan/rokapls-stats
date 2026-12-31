@@ -7,7 +7,6 @@ const SLIDE_MS = 5000;
 
 function buildSlides(ctx, stats, label) {
   const { store } = ctx;
-  const currency = store.state.settings.currency;
   const slides = [];
   const add = (build) => slides.push(build);
   const kicker = (text) => h('p', { class: 'w-kicker' }, text);
@@ -26,12 +25,12 @@ function buildSlides(ctx, stats, label) {
     add(() => [kicker('The spot'), title(stats.topPlace.place), note(plural(stats.topPlace.count, ['visit', 'visits']))]);
   }
   if (stats.totalPaid > 0) {
-    add(() => [kicker('Money that left your pockets'), huge(stats.totalPaid, (n) => money(Math.round(n), '')), note(currency || 'in total')]);
+    add(() => [kicker('Money that left your pockets'), huge(stats.totalPaid, (n) => money(n === stats.totalPaid ? n : Math.round(n))), note('in total')]);
   }
   stats.awards.forEach((a) => {
     add(() => {
       const winners = people(a.ids);
-      return [kicker(a.title), faces(winners), title(winners.map((f) => f.name).join(' & ')), note(a.unit ? plural(a.value, a.unit) : money(a.value, currency))];
+      return [kicker(a.title), faces(winners), title(winners.map((f) => f.name).join(' & ')), note(a.unit ? plural(a.value, a.unit) : money(a.value))];
     });
   });
   if (stats.topDuo) {

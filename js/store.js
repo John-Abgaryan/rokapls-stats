@@ -71,7 +71,7 @@ function emptyState() {
     friends: [],
     actions: STARTER_ACTIONS.map((a) => ({ ...a })),
     hangouts: [],
-    settings: { currency: '', lastBackupAt: null },
+    settings: { lastBackupAt: null },
   };
 }
 
@@ -125,7 +125,6 @@ export function sanitize(data) {
           })),
       })),
     settings: {
-      currency: text(data.settings?.currency, 4),
       lastBackupAt: isNum(data.settings?.lastBackupAt) ? data.settings.lastBackupAt : null,
     },
   };
@@ -135,6 +134,7 @@ export function sanitize(data) {
 
 export function createStore(storage, now = () => Date.now()) {
   const listeners = new Set();
+  const changeListeners = new Set();
   let onError = () => {};
   let loadFailed = false;
   let state = load();
@@ -159,6 +159,7 @@ export function createStore(storage, now = () => Date.now()) {
       onError(err);
     }
     if (!silent) listeners.forEach((fn) => fn());
+    changeListeners.forEach((fn) => fn());
   }
 
   const hangout = (id) => state.hangouts.find((h) => h.id === id);
@@ -187,6 +188,8 @@ export function createStore(storage, now = () => Date.now()) {
       return loadFailed;
     },
     subscribe: (fn) => listeners.add(fn),
+    /** Every saved change, including ones that do not redraw the screen. */
+    onChange: (fn) => changeListeners.add(fn),
     onError: (fn) => (onError = fn),
     reload() {
       state = load();
@@ -348,13 +351,6 @@ export function createStore(storage, now = () => Date.now()) {
       const next = sanitize(JSON.parse(json));
       storage.setItem(`${KEY}:before-import`, JSON.stringify(state));
       state = next;
-      commit();
-    },
-
-    eraseAll() {
-      state = emptyState();
-      storage.removeItem(`${KEY}:before-import`);
-      storage.removeItem(`${KEY}:corrupt`);
       commit();
     },
   };

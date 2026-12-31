@@ -101,9 +101,8 @@ export function friendSheet(ctx, friendId, hangoutId, back) {
         }
         log(store.action('paid'), amount ?? undefined);
       };
-      const currency = store.state.settings.currency;
       const form = h('form', { class: 'pay', onSubmit: save },
-        h('label', null, `How much did ${friend.name} pay?${currency ? ` (${currency})` : ''}`),
+        h('label', null, `How much did ${friend.name} pay? (€)`),
         input,
         h('div', { class: 'row' },
           h('button', { type: 'button', class: 'btn ghost', onClick: () => { payMode = false; sheet.refresh(); } }, 'Back'),
@@ -121,7 +120,7 @@ export function friendSheet(ctx, friendId, hangoutId, back) {
       const note = done
         ? `Logged ${fmtTime(done.at)}, tap to edit`
         : payments.length
-          ? `${sum ? money(sum, store.state.settings.currency) : plural(payments.length, ['time', 'times'])} so far`
+          ? `${sum ? money(sum) : plural(payments.length, ['time', 'times'])} so far`
           : null;
       return h('button', {
         type: 'button',
@@ -173,7 +172,7 @@ export function eventSheet(ctx, hangoutId, eventId, back) {
         },
       },
         h('label', { class: 'label' }, 'Time', time),
-        amount && h('label', { class: 'label' }, 'Amount', amount),
+        amount && h('label', { class: 'label' }, 'Amount (€)', amount),
         h('button', { type: 'submit', class: 'btn primary' }, 'Save'),
       ),
       h('button', {
@@ -192,19 +191,20 @@ export function eventSheet(ctx, hangoutId, eventId, back) {
 export function timeline(ctx, hangout, back) {
   const { store } = ctx;
   const ranks = arrivalRanks(hangout);
-  const currency = store.state.settings.currency;
   return h('ol', { class: 'timeline' },
     [...hangout.events].sort((a, b) => b.at - a.at).map((e, i) => {
       const friend = store.friend(e.friendId);
       const label = store.action(e.type)?.label ?? e.type;
-      const extra = e.type === 'arrived' ? ordinal(ranks.get(e.friendId)) : e.amount !== undefined ? money(e.amount, currency) : '';
-      return h('li', { style: { '--i': Math.min(i, 8) } },
-        h('button', { type: 'button', onClick: () => eventSheet(ctx, hangout.id, e.id, back) },
-          h('time', null, fmtTime(e.at)),
-          picture(friend, 'dot'),
-          h('span', { class: 'who' }, friend?.name ?? 'Unknown'),
-          h('span', { class: 'what' }, label, extra && h('b', null, extra)),
-        ));
+      const extra = e.type === 'arrived' ? ordinal(ranks.get(e.friendId)) : e.amount !== undefined ? money(e.amount) : '';
+      const cells = [
+        h('time', null, fmtTime(e.at)),
+        picture(friend, 'dot'),
+        h('span', { class: 'who' }, friend?.name ?? 'Unknown'),
+        h('span', { class: 'what' }, label, extra && h('b', null, extra)),
+      ];
+      return h('li', { style: { '--i': Math.min(i, 8) } }, ctx.admin
+        ? h('button', { type: 'button', class: 'entry', onClick: () => eventSheet(ctx, hangout.id, e.id, back) }, cells)
+        : h('div', { class: 'entry' }, cells));
     }));
 }
 
@@ -234,8 +234,18 @@ export function hangoutSheet(ctx, hangoutId) {
     const hangout = store.hangout(hangoutId);
     if (!hangout) return h('p', null, 'This hangout no longer exists.');
     const reopen = () => hangoutSheet(ctx, hangoutId);
+    const heading = sheetHead(null, fmtDay(hangout.day, { weekday: 'long', day: 'numeric', month: 'long' }), hangout.day.slice(0, 4));
+    if (!ctx.admin) {
+      return [
+        heading,
+        hangout.place && h('p', { class: 'spot-line' }, h('span', null, 'Spot'), h('b', null, hangout.place)),
+        hangout.events.length
+          ? [sectionTitle('Timeline'), timeline(ctx, hangout)]
+          : h('p', { class: 'muted' }, 'Nothing was logged.'),
+      ];
+    }
     return [
-      sheetHead(null, fmtDay(hangout.day, { weekday: 'long', day: 'numeric', month: 'long' }), hangout.day.slice(0, 4)),
+      heading,
       placeForm(ctx, hangout),
       sectionTitle('Add for'),
       h('div', { class: 'strip' }, store.activeFriends().map((f) =>

@@ -1,7 +1,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createStore, dayKey, timeOnDay, randomColor, KEY } from '../js/store.js';
-import { checkPassword, isUnlocked, unlock, lock } from '../js/auth.js';
+import { sealKey, openVault, seal, unseal, readSession, saveSession, clearSession, toBase64, fromBase64, SESSION_KEY } from '../js/auth.js';
+import { createPublisher, loadShared, snapshot } from '../js/sync.js';
+import { money, parseAmount } from '../js/ui.js';
 import { computeStats } from '../js/stats.js';
 
 function memory() {
@@ -148,17 +150,169 @@ test('each friend gets their own random color, and backups with emoji still load
   assert.equal(store.state.friends[0].color, colors[0]);
 });
 
-test('a wrong password is rejected; remember me decides what survives a restart', async () => {
-  assert.equal(await checkPassword('nope'), false);
-  assert.equal(await checkPassword(''), false);
+const dataKey = toBase64(new Uint8Array(32).fill(7));
+
+/** Enough of GitHub's contents API: one file, sha checks, key checks. */
+function fakeGitHub() {
+  const hub = { file: null, version: 0, puts: 0, loseNextReply: false, down: false, limited: false };
+  const reply = (status, body) => ({ status, ok: status >= 200 && status < 300, json: async () => body, arrayBuffer: async () => fromBase64(body).buffer });
+  hub.fetch = async (url, options = {}) => {
+    if (hub.down) throw new TypeError('offline');
+    const auth = options.headers?.Authorization;
+    if (auth && auth !== 'Bearer good' && auth !== 'Bearer readonly') return reply(401, {});
+    if (url.startsWith('https://raw.')) return hub.file ? reply(200, hub.file.content) : reply(404, {});
+    if (options.method === 'PUT') {
+      if (auth !== 'Bearer good') return reply(403, {});
+      const body = JSON.parse(options.body);
+      if (hub.file && body.sha !== hub.file.sha) return reply(body.sha ? 409 : 422, {});
+      hub.file = { sha: 'v' + ++hub.version, content: body.content };
+      hub.puts += 1;
+      if (hub.loseNextReply) { hub.loseNextReply = false; throw new TypeError('closed'); }
+      return reply(200, { content: { sha: hub.file.sha } });
+    }
+    if (hub.limited && !auth) return reply(403, {});
+    return hub.file ? reply(200, hub.file) : reply(404, {});
+  };
+  return hub;
+}
+
+function phone(hub, friends = ['Ani', 'Bob']) {
+  const storage = memory();
+  const store = createStore(storage);
+  friends.forEach((n) => store.addFriend(n));
+  const publisher = createPublisher({ store, key: dataKey, storage, fetch: hub.fetch, delay: 0 });
+  return { store, storage, publisher };
+}
+const online = async (hub) => JSON.parse(await loadShared(dataKey, { fetch: hub.fetch }));
+const names = (data) => data.friends.map((f) => f.name);
+
+test('money is shown and typed as euros', () => {
+  assert.equal(money(12500), '€12,500');
+  assert.equal(money(12.5), '€12.50');
+  for (const [typed, value] of [['12,50', 12.5], ['12.5', 12.5], ['1,250', 1250], ['1.250', 1250], ['1.250,50', 1250.5], ['€ 40', 40]]) {
+    assert.equal(parseAmount(typed), value, typed);
+  }
+  assert.equal(parseAmount('abc'), null);
+  assert.equal('currency' in setup().store.state.settings, false);
+});
+
+test('each password gives its own role and the same data key; wrong ones get nothing', async () => {
+  const raw = new Uint8Array(32).fill(9);
+  const vault = { admin: await sealKey('boss-pw', raw), visitor: await sealKey('guest-pw', raw) };
+  const admin = await openVault('boss-pw', vault);
+  const visitor = await openVault('guest-pw', vault);
+  assert.equal(admin.role, 'admin');
+  assert.equal(visitor.role, 'visitor');
+  assert.equal(admin.key, visitor.key);
+  assert.equal(await openVault('nope', vault), null);
+  assert.equal(await openVault('', vault), null);
+  assert.equal(await unseal(await seal('hello', admin.key), visitor.key), 'hello');
+});
+
+test('remember me decides whether the unlock survives a restart', () => {
   const local = memory();
   const session = memory();
-  assert.equal(isUnlocked(local, session), false);
-  unlock(local, session, false);
-  assert.equal(isUnlocked(local, session), true);
-  assert.equal(isUnlocked(local, memory()), false);
-  unlock(local, session, true);
-  assert.equal(isUnlocked(local, memory()), true);
-  lock(local, session);
-  assert.equal(isUnlocked(local, session), false);
+  assert.equal(readSession(local, session), null);
+  saveSession(local, session, { role: 'visitor', key: 'k' }, false);
+  assert.equal(readSession(local, session).role, 'visitor');
+  assert.equal(readSession(local, memory()), null);
+  saveSession(local, session, { role: 'admin', key: 'k' }, true);
+  assert.equal(readSession(local, memory()).role, 'admin');
+  clearSession(local, session);
+  assert.equal(readSession(local, session), null);
+  local.setItem(SESSION_KEY, 'old-style-value');
+  assert.equal(readSession(local, session), null);
+});
+
+test('connecting publishes a scrambled file that visitors can read', async () => {
+  const hub = fakeGitHub();
+  const { store, publisher } = phone(hub);
+  await publisher.sync();
+  assert.equal(hub.puts, 0, 'nothing leaves the phone before connecting');
+  await publisher.connect('good');
+  assert.equal(publisher.state, 'live');
+  assert.deepEqual(names(await online(hub)), ['Ani', 'Bob']);
+  assert.equal(Buffer.from(hub.file.content, 'base64').includes('Ani'), false);
+  store.addFriend('Cat');
+  await publisher.sync();
+  await publisher.sync();
+  assert.equal(hub.puts, 2, 'unchanged data is not sent again');
+  assert.deepEqual(names(await online(hub)), ['Ani', 'Bob', 'Cat']);
+  hub.limited = true;
+  assert.deepEqual(names(await online(hub)), ['Ani', 'Bob', 'Cat'], 'falls back when the API refuses');
+});
+
+test('bad keys and keys without write access are refused', async () => {
+  for (const token of ['wrong', 'readonly']) {
+    const hub = fakeGitHub();
+    const { publisher } = phone(hub);
+    await publisher.connect(token);
+    assert.equal(publisher.state, 'denied', token);
+    assert.equal(hub.file, null);
+  }
+});
+
+test('a new or wiped phone takes the online stats and never overwrites them with nothing', async () => {
+  const hub = fakeGitHub();
+  await phone(hub).publisher.connect('good');
+  const fresh = phone(hub, []);
+  await fresh.publisher.connect('good');
+  assert.deepEqual(names(fresh.store.state), ['Ani', 'Bob']);
+  assert.equal(hub.puts, 1);
+  fresh.store.importData(JSON.stringify({ version: 1, friends: [], hangouts: [] }));
+  await fresh.publisher.sync();
+  assert.equal(fresh.publisher.state, 'conflict');
+  assert.equal(hub.puts, 1);
+  await fresh.publisher.useOnline();
+  assert.deepEqual(names(fresh.store.state), ['Ani', 'Bob']);
+});
+
+test('two phones with different data ask before overwriting', async () => {
+  const hub = fakeGitHub();
+  const a = phone(hub);
+  await a.publisher.connect('good');
+  const b = phone(hub, ['Zed']);
+  await b.publisher.connect('good');
+  assert.equal(b.publisher.state, 'conflict');
+  assert.deepEqual(names(await online(hub)), ['Ani', 'Bob']);
+  await b.publisher.keepMine();
+  assert.deepEqual(names(await online(hub)), ['Zed']);
+  a.store.addFriend('Cat');
+  await a.publisher.sync();
+  assert.equal(a.publisher.state, 'conflict');
+  assert.deepEqual(names(await online(hub)), ['Zed']);
+});
+
+test('a reply lost because the app closed is not treated as a conflict', async () => {
+  const hub = fakeGitHub();
+  for (const firstEver of [true, false]) {
+    hub.file = null;
+    const { store, publisher } = phone(hub);
+    if (!firstEver) await publisher.connect('good');
+    hub.loseNextReply = true;
+    if (firstEver) await publisher.connect('good');
+    else {
+      store.addFriend('Cat');
+      await publisher.sync();
+    }
+    assert.equal(publisher.state, 'offline');
+    store.addFriend('Dan');
+    await publisher.sync();
+    assert.equal(publisher.state, 'live', 'first ever: ' + firstEver);
+    assert.equal((await online(hub)).friends.length, store.state.friends.length);
+  }
+});
+
+test('offline changes are sent once the connection is back', async () => {
+  const hub = fakeGitHub();
+  const { store, publisher } = phone(hub);
+  await publisher.connect('good');
+  hub.down = true;
+  store.addFriend('Cat');
+  await publisher.sync();
+  assert.equal(publisher.state, 'offline');
+  hub.down = false;
+  await publisher.sync();
+  assert.equal(publisher.state, 'live');
+  assert.equal(snapshot(await online(hub)), snapshot(store.state));
 });

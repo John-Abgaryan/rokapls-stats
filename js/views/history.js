@@ -1,5 +1,5 @@
 import { h, openSheet, toast } from '../dom.js';
-import { picture, fmtDay, emptyState, pageTitle, sectionTitle, plural } from '../ui.js';
+import { picture, fmtDay, noData, pageTitle, sectionTitle, plural } from '../ui.js';
 import { hangoutSheet } from '../sheets.js';
 import { firstAndLast } from '../stats.js';
 import { dayKey } from '../store.js';
@@ -59,9 +59,9 @@ export function renderHistory(ctx) {
   let i = 0;
   return [
     pageTitle('History', plural(hangouts.length, ['hangout', 'hangouts'])),
-    store.activeFriends().length > 0 && h('button', { type: 'button', class: 'btn outline wide add-past', onClick: () => addPastSheet(ctx) }, 'Add past hangout'),
+    ctx.admin && store.activeFriends().length > 0 && h('button', { type: 'button', class: 'btn outline wide add-past', onClick: () => addPastSheet(ctx) }, 'Add past hangout'),
     hangouts.length
       ? [...months].map(([month, list]) => h('section', null, sectionTitle(month), list.map((x) => card(x, i++))))
-      : emptyState('No hangouts yet', 'Log something on the first tab and it shows up here.'),
+      : noData(ctx, 'No hangouts yet', 'Log something on the first tab and it shows up here.'),
   ];
 }

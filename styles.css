@@ -196,8 +196,8 @@ h1, h2, h3 { font-family: var(--display); font-weight: 900; text-transform: uppe
 /* ---------- timeline ---------- */
 
 .timeline li + li { border-top: 1px solid var(--line); }
-.timeline button { display: grid; grid-template-columns: 50px 10px minmax(0, 1fr) auto; align-items: center; gap: 10px; width: 100%; min-height: 48px; text-align: left; }
-.timeline button:active { background: var(--panel); }
+.timeline .entry { display: grid; grid-template-columns: 50px 10px minmax(0, 1fr) auto; align-items: center; gap: 10px; width: 100%; min-height: 48px; text-align: left; }
+.timeline button.entry:active { background: var(--panel); }
 .timeline time { font: 800 20px/1 var(--display); color: var(--pink); font-variant-numeric: tabular-nums; }
 .timeline .who { font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .timeline .what { font: 800 18px/1 var(--display); text-transform: uppercase; text-align: right; }
@@ -216,6 +216,7 @@ h1, h2, h3 { font-family: var(--display); font-weight: 900; text-transform: uppe
   height: 66px;
   margin: 0 auto;
 }
+#tabs.two { max-width: 240px; }
 .tabbar { display: flex; width: 100%; height: 58px; padding: 0 4px; }
 .tabbar > * { flex: 1; min-width: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; font: 600 11px/1 var(--body); color: #d9d2d6; }
 .tabbar.selected > * { color: var(--pink); }
@@ -364,6 +365,15 @@ h1, h2, h3 { font-family: var(--display); font-weight: 900; text-transform: uppe
 .item > span:last-child { color: var(--muted); font-size: 13px; }
 .add-action { display: flex; gap: 8px; padding-top: 10px; }
 .currency { margin-top: -4px; }
+
+/* ---------- sharing and visitors ---------- */
+
+.steps { list-style: decimal; padding-left: 20px; display: flex; flex-direction: column; gap: 8px; }
+.steps a { color: var(--pink); font-weight: 700; }
+.status { font-weight: 600; }
+.status[data-state=denied], .status[data-state=conflict], .status[data-state=offline] { color: var(--pink); }
+.share .link { align-self: flex-start; }
+.logout { align-self: center; padding: 0 16px; }
 
 /* ---------- wrapped ---------- */
 

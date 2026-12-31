@@ -1,9 +1,10 @@
 import { h } from './dom.js';
-import { checkPassword, isUnlocked, unlock } from './auth.js';
+import { openVault, readSession, saveSession } from './auth.js';
 
-/** Resolves once the app may be shown. */
+/** Resolves with { role, key } once the app may be shown. */
 export function requireUnlock() {
-  if (isUnlocked(localStorage, sessionStorage)) return Promise.resolve();
+  const saved = readSession(localStorage, sessionStorage);
+  if (saved) return Promise.resolve(saved);
 
   return new Promise((resolve) => {
     let remember = false;
@@ -16,6 +17,7 @@ export function requireUnlock() {
       'aria-label': 'Password',
     });
     const error = h('p', { class: 'error', role: 'alert' });
+    const enter = h('button', { type: 'submit', class: 'btn primary' }, 'Enter');
     const toggle = h('button', {
       type: 'button',
       class: 'remember',
@@ -30,12 +32,17 @@ export function requireUnlock() {
     const form = h('form', {
       onSubmit: async (e) => {
         e.preventDefault();
-        if (await checkPassword(input.value)) {
-          unlock(localStorage, sessionStorage, remember);
+        if (enter.disabled) return;
+        enter.disabled = true; // checking takes a moment on purpose
+        error.textContent = '';
+        const session = await openVault(input.value);
+        enter.disabled = false;
+        if (session) {
+          saveSession(localStorage, sessionStorage, session, remember);
           input.blur();
           screen.classList.add('out');
           setTimeout(() => screen.remove(), 500);
-          resolve();
+          resolve(session);
           return;
         }
         error.textContent = 'Wrong password';
@@ -45,7 +52,7 @@ export function requireUnlock() {
         form.getBoundingClientRect(); // restart the animation
         form.classList.add('shake');
       },
-    }, input, toggle, h('button', { type: 'submit', class: 'btn primary' }, 'Enter'), error);
+    }, input, toggle, enter, error);
 
     const screen = h('div', { class: 'lock' },
       h('h1', null, h('span', null, 'Roka'), h('span', null, 'Pls'), h('em', null, 'Stats')),

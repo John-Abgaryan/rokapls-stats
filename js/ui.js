@@ -17,17 +17,19 @@ export function ordinal(n) {
   return `${n}${{ 1: 'st', 2: 'nd', 3: 'rd' }[n % 10] ?? 'th'}`;
 }
 
-export const money = (n, currency) => {
+/** Everything is in euros. */
+export const money = (n) => {
   const value = Math.round(n * 100) / 100;
-  const s = value.toLocaleString('en-US', { maximumFractionDigits: 2 });
-  return currency ? `${s} ${currency}` : s;
+  const cents = Number.isInteger(value) ? 0 : 2;
+  return `€${value.toLocaleString('en-US', { minimumFractionDigits: cents, maximumFractionDigits: cents })}`;
 };
 
 export function parseAmount(raw) {
-  let s = String(raw).replace(/\s/g, '');
+  let s = String(raw).replace(/[\s€]/g, '');
   if (!s) return null;
-  s = /^\d{1,3}(,\d{3})+(\.\d+)?$/.test(s) ? s.replace(/,/g, '') : s.replace(',', '.');
-  const n = Number(s);
+  // Euros never have three decimals, so a separator before three digits groups thousands.
+  if (/^\d{1,3}([.,]\d{3})+([.,]\d{1,2})?$/.test(s)) s = s.replace(/[.,](?=\d{3})/g, '');
+  const n = Number(s.replace(',', '.'));
   return Number.isFinite(n) && n >= 0 ? n : null;
 }
 
@@ -56,6 +58,17 @@ export function sectionTitle(title, extra) {
 
 export function pageTitle(title, note) {
   return h('header', { class: 'page-title' }, h('h1', null, title), note && h('p', null, note));
+}
+
+const SHARED_MESSAGES = {
+  loading: ['Loading', 'Getting the latest stats.'],
+  error: ['Could not load', 'Check your internet, then open this again.'],
+};
+
+/** Shown on a screen with nothing to list. Visitors get a message about the published stats. */
+export function noData(ctx, title, text) {
+  if (ctx.admin) return emptyState(title, text);
+  return emptyState(...(SHARED_MESSAGES[ctx.shared] ?? ['Nothing shared yet', 'Check back after the next hangout.']));
 }
 
 export function emptyState(title, text) {

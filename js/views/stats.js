@@ -1,5 +1,5 @@
 import { h, openSheet, countUp } from '../dom.js';
-import { picture, money, duration, plural, emptyState, pageTitle, sectionTitle, WEEKDAYS } from '../ui.js';
+import { picture, money, duration, plural, noData, pageTitle, sectionTitle, WEEKDAYS } from '../ui.js';
 import { computeStats, yearsWithData } from '../stats.js';
 import { openWrapped } from './wrapped.js';
 
@@ -15,7 +15,6 @@ const METRICS = [
 ];
 
 function friendStats(ctx, p, stats) {
-  const currency = ctx.store.state.settings.currency;
   openSheet(() => {
     const cell = (value, label) => h('div', { class: 'number' }, h('b', null, value), h('span', null, label));
     const custom = Object.entries(p.custom).map(([id, n]) => cell(String(n), ctx.store.action(id)?.label ?? 'Other'));
@@ -31,7 +30,7 @@ function friendStats(ctx, p, stats) {
         cell(String(p.firstOut), 'Left first'),
         cell(String(p.lastOut), 'Left last'),
         cell(String(p.payments), 'Times paid'),
-        cell(money(p.paidTotal, currency), 'Total paid'),
+        cell(money(p.paidTotal), 'Total paid'),
         cell(p.avgLate === null ? '–' : `+${duration(p.avgLate)}`, 'Avg. after first'),
         cell(p.avgStay === null ? '–' : duration(p.avgStay), 'Avg. stay'),
         custom),
@@ -46,10 +45,9 @@ export function renderStats(ctx) {
   if (year !== null && !years.includes(year)) year = years[0] ?? null;
 
   const header = pageTitle('Stats');
-  if (!years.length) return [header, emptyState('No stats yet', 'Log your first hangout and the numbers appear here.')];
+  if (!years.length) return [header, noData(ctx, 'No stats yet', 'Log your first hangout and the numbers appear here.')];
 
   const stats = computeStats(store.state, year);
-  const currency = store.state.settings.currency;
   const label = year ?? 'All time';
 
   const yearTabs = h('div', { class: 'year-tabs' }, [...years, null].map((y) => h('button', {
@@ -70,7 +68,7 @@ export function renderStats(ctx) {
     const get = metric === 'paid' && !byMoney ? (p) => p.payments : METRICS.find((m) => m.id === metric).get;
     const sorted = [...stats.friends].sort((a, b) => get(b) - get(a) || a.name.localeCompare(b.name));
     const max = Math.max(1, ...sorted.map(get));
-    const show = (p) => (byMoney ? money(get(p), currency) : String(get(p)));
+    const show = (p) => (byMoney ? money(get(p)) : String(get(p)));
     board.replaceChildren(
       h('div', { class: 'segmented' }, METRICS.map((m) => h('button', {
         type: 'button',
@@ -100,7 +98,7 @@ export function renderStats(ctx) {
     h('div', { class: 'numbers' },
       number(stats.hangoutCount, stats.hangoutCount === 1 ? 'hangout' : 'hangouts'),
       number(stats.weekStreak, 'week streak (best)'),
-      stats.totalPaid > 0 ? number(stats.totalPaid, 'paid in total', (n) => money(Math.round(n), currency)) : number(stats.paymentsCount, 'payments'),
+      stats.totalPaid > 0 ? number(stats.totalPaid, 'paid in total', (n) => money(n === stats.totalPaid ? n : Math.round(n))) : number(stats.paymentsCount, 'payments'),
       h('div', { class: 'number' }, h('b', null, stats.topWeekday === null ? '–' : WEEKDAYS[stats.topWeekday].slice(0, 3)), h('span', null, 'favourite day'))),
     stats.topPlace && h('p', { class: 'spot-line' }, h('span', null, 'Favourite spot'), h('b', null, `${stats.topPlace.place} · ${stats.topPlace.count}×`)),
     stats.awards.length > 0 && h('section', null,
@@ -110,7 +108,7 @@ export function renderStats(ctx) {
         return h('div', { class: 'award', style: { '--i': Math.min(i, 8) } },
           h('small', null, a.title),
           h('b', null, winners.map((f) => f.name).join(' & ')),
-          h('span', null, a.unit ? plural(a.value, a.unit) : money(a.value, currency)));
+          h('span', null, a.unit ? plural(a.value, a.unit) : money(a.value)));
       }))),
     h('section', null, sectionTitle('Leaderboard', h('span', null, 'tap for details')), board),
   ];

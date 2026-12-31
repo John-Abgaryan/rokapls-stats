@@ -1,9 +1,10 @@
 import { h, openSheet, closeSheet, toast, confirmButton } from '../dom.js';
-import { picture, pageTitle, sectionTitle } from '../ui.js';
+import { picture, pageTitle, sectionTitle, fmtTime } from '../ui.js';
 import { dayKey, randomColor } from '../store.js';
 import { addFriendForm } from './home.js';
 
-const CURRENCIES = ['', '֏', '€', '$', '£', '₽'];
+/** Opens GitHub's key form with the name, expiry and permission already filled in. */
+const KEY_PAGE = 'https://github.com/settings/personal-access-tokens/new?name=RokaPls+Stats&description=Publishes+hangout+stats&expires_in=366&contents=write';
 
 function editFriend(ctx, id) {
   const friend = ctx.store.friend(id);
@@ -78,6 +79,65 @@ function importBackup(ctx, file) {
   ]);
 }
 
+const STATUS = {
+  idle: 'Connected.',
+  busy: 'Publishing…',
+  offline: 'Could not reach GitHub. It will try again when you are online.',
+  denied: 'GitHub rejected the key. Disconnect, then make a new one.',
+  conflict: 'This phone and the online stats don’t match (another phone, Safari instead of the app icon, or cleared data). Which should stay?',
+};
+
+/** Connect this phone once, then every change is published for visitors. */
+function shareSection(ctx) {
+  const { publisher } = ctx;
+  const body = h('div', { class: 'stack share' });
+
+  const connectForm = () => {
+    const input = h('input', { type: 'password', class: 'field', placeholder: 'Paste the key', autocomplete: 'off', autocapitalize: 'off', spellcheck: 'false', 'aria-label': 'GitHub key' });
+    return [
+      h('p', { class: 'muted' }, 'Visitors see nothing until you connect this phone. You do it once.'),
+      h('ol', { class: 'steps' },
+        h('li', null, h('a', { href: KEY_PAGE, target: '_blank', rel: 'noopener noreferrer' }, 'Open the GitHub key page')),
+        h('li', null, 'Under Repository access choose “Only select repositories”, then pick rokapls-stats.'),
+        h('li', null, 'Tap Generate token, copy it, and paste it below.')),
+      h('form', {
+        class: 'add-row connect',
+        onSubmit: async (e) => {
+          e.preventDefault();
+          if (!input.value.trim()) return;
+          await publisher.connect(input.value);
+          if (publisher.state === 'live') toast('Connected. Visitors can see your stats.');
+          if (publisher.state === 'denied') {
+            publisher.disconnect();
+            toast('GitHub rejected that key');
+          }
+        },
+      }, input, h('button', { type: 'submit', class: 'btn primary' }, 'Connect')),
+      h('p', { class: 'muted small' }, 'Your stats go online scrambled with your passwords. That stops snooping, not a determined person.'),
+    ];
+  };
+
+  const connected = () => {
+    const { state, at } = publisher;
+    const live = `Visitors are up to date${at ? `, published ${fmtTime(at)}` : ''}.`;
+    return [
+      h('p', { class: 'status', 'data-state': state }, state === 'live' ? live : STATUS[state]),
+      state === 'conflict'
+        ? [
+          h('button', { type: 'button', class: 'btn outline use-online', onClick: () => publisher.useOnline() }, 'Use the online ones'),
+          confirmButton('Keep this phone’s', () => publisher.keepMine(), 'btn primary keep-mine'),
+        ]
+        : h('button', { type: 'button', class: 'btn outline publish-now', onClick: () => publisher.publishNow() }, 'Publish now'),
+      confirmButton('Disconnect', () => publisher.disconnect(), 'link disconnect'),
+    ];
+  };
+
+  const draw = () => body.replaceChildren(...[publisher.connected ? connected() : connectForm()].flat(Infinity).filter(Boolean));
+  draw();
+  const stop = publisher.watch(() => (body.isConnected ? draw() : stop()));
+  return h('section', null, sectionTitle('Share with visitors'), body);
+}
+
 export function renderCrew(ctx) {
   const { store } = ctx;
   const { settings, actions } = store.state;
@@ -117,28 +177,16 @@ export function renderCrew(ctx) {
           },
         }, actionLabel, h('button', { type: 'submit', class: 'btn primary' }, 'Add')))),
 
-    h('section', null,
-      sectionTitle('Money'),
-      h('div', { class: 'segmented currency' }, CURRENCIES.map((c) => h('button', {
-        type: 'button',
-        class: settings.currency === c ? 'on' : '',
-        onClick: () => store.setSetting('currency', c),
-      }, c || 'None')))),
+    shareSection(ctx),
 
     h('section', { class: 'stack' },
       sectionTitle('Backup'),
-      h('p', { class: 'muted' }, 'Your data is stored on this phone only. Save a backup to Files or iCloud now and then.'),
+      h('p', { class: 'muted' }, 'Save a copy to Files or iCloud now and then.'),
       h('p', null, `Last backup: ${settings.lastBackupAt ? new Date(settings.lastBackupAt).toLocaleDateString('en-GB') : 'never'}`),
       h('button', { type: 'button', class: 'btn primary', onClick: () => exportBackup(ctx) }, 'Save backup'),
       h('button', { type: 'button', class: 'btn outline', onClick: () => picker.click() }, 'Restore from backup'),
       picker),
 
-    h('section', { class: 'stack' },
-      sectionTitle('App'),
-      h('button', { type: 'button', class: 'btn outline lock-now', onClick: () => ctx.lock() }, 'Lock the app'),
-      confirmButton('Erase everything', () => {
-        store.eraseAll();
-        toast('All data erased');
-      }, 'btn danger')),
+    h('button', { type: 'button', class: 'btn outline wide lock-now', onClick: () => ctx.lock() }, 'Log out'),
   ];
 }
