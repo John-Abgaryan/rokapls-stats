@@ -1,5 +1,5 @@
 import { h, openSheet, countUp } from '../dom.js';
-import { picture, money, duration, awardValue, noData, pageTitle, sectionTitle, fmtDay, WEEKDAYS } from '../ui.js';
+import { picture, money, duration, awardValue, noData, pageTitle, sectionTitle, fmtDay, icon, WEEKDAYS } from '../ui.js';
 import { openWrapMonth, nextWrapOpening, monthName } from '../month.js';
 import { dayKey } from '../store.js';
 import { computeStats, yearsWithData } from '../stats.js';
@@ -69,10 +69,30 @@ function wrappedCards(ctx) {
     return [h('button', { type: 'button', class: 'wrapped-hero', onClick: () => openWrapped(ctx, { state: ctx.store.state, period, label }) },
       h('small', null, `RokaPls ${label}`),
       h('b', null, 'Wrapped'),
-      h('span', null, 'Play it'))];
+      h('span', { role: 'img', 'aria-label': 'Play' }, icon('play')))];
   });
   if (cards.length) loadPhotos(ctx); // so the photo slide is ready when Play is tapped
   return cards.length ? h('div', { class: 'stack' }, cards) : closed(`Nothing to wrap for ${monthName(month)} yet.`);
+}
+
+/** How many awards show on the page itself. The rest are behind "Show all". */
+const AWARDS_SHOWN = 4;
+
+const awardList = (store, awards) => h('div', { class: 'awards' }, awards.map((a, i) => {
+  const winners = a.ids.map((id) => store.friend(id)).filter(Boolean);
+  return h('div', { class: 'award', style: { '--i': Math.min(i, 8) } },
+    h('small', null, a.title),
+    h('div', { class: 'winners' }, winners.map((f) => h('span', null, picture(f, 'sm'), h('b', null, f.name)))),
+    h('span', { class: 'value' }, awardValue(a)));
+}));
+
+function allAwards(ctx, awards, period) {
+  openSheet((sheet) => [
+    h('header', { class: 'sheet-head' },
+      h('div', { class: 'grow' }, h('h2', null, 'All awards'), h('p', null, period)),
+      h('button', { type: 'button', class: 'sheet-close', 'aria-label': 'Close', onClick: () => sheet.close() }, icon('close'))),
+    awardList(ctx.store, awards),
+  ]);
 }
 
 export function renderStats(ctx) {
@@ -137,13 +157,8 @@ export function renderStats(ctx) {
     stats.topPlace && h('p', { class: 'spot-line' }, h('span', null, 'Favourite spot'), h('b', null, `${stats.topPlace.place} · ${stats.topPlace.count}×`)),
     stats.awards.length > 0 && h('section', { class: 'block' },
       sectionTitle('Awards'),
-      h('div', { class: 'awards' }, stats.awards.map((a, i) => {
-        const winners = a.ids.map((id) => store.friend(id)).filter(Boolean);
-        return h('div', { class: 'award', style: { '--i': Math.min(i, 8) } },
-          h('small', null, a.title),
-          h('div', { class: 'winners' }, winners.map((f) => h('span', null, picture(f, 'sm'), h('b', null, f.name)))),
-          h('span', { class: 'value' }, awardValue(a)));
-      }))),
+      awardList(store, stats.awards.slice(0, AWARDS_SHOWN)),
+      stats.awards.length > AWARDS_SHOWN && h('button', { type: 'button', class: 'btn outline wide show-all', onClick: () => allAwards(ctx, stats.awards, year ?? 'All time') }, 'Show all')),
     h('section', { class: 'block' }, sectionTitle('Leaderboard', h('span', null, 'tap for details')), board),
   ];
 }

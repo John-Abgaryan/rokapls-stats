@@ -1,6 +1,6 @@
 // Story-style recap: tap to move, hold to pause.
 import { h, countUp, reducedMotion } from '../dom.js';
-import { picture, money, duration, plural, awardValue, fmtDay, fmtTime, WEEKDAYS } from '../ui.js';
+import { picture, money, duration, plural, awardValue, fmtDay, fmtTime, icon, WEEKDAYS } from '../ui.js';
 import { computeStats } from '../stats.js';
 import { monthGrid, shiftMonth, monthName } from '../month.js';
 import { library, photoDay } from '../photos.js';
@@ -257,7 +257,7 @@ function buildSlides({ ctx, state, period, label, replay }) {
             cell(String(p.firstIn), 'first in'),
             cell(String(p.lastOut), 'last out'),
             cell(money(p.paidTotal), 'paid')),
-          h('button', { type: 'button', class: 'w-back', onClick: list }, 'Someone else')));
+          h('button', { type: 'button', class: 'w-back', 'aria-label': 'Someone else', onClick: list }, icon('back'))));
         squeeze(art);
       };
       list();
@@ -275,7 +275,7 @@ function buildSlides({ ctx, state, period, label, replay }) {
         h('div', null, h('b', { 'data-fit': true }, money(Math.round(stats.totalPaid))), h('span', null, 'spent'))),
       h('div', { class: 'w-list' }, stats.awards.map((a) => h('div', null, h('span', null, a.title), h('b', { 'data-fit': true }, who(people(a.ids), active.length))))),
       stats.topPlace && h('p', { class: 'w-spot' }, h('span', null, 'Spot'), h('b', { 'data-fit': true }, stats.topPlace.place)))],
-    copy: [h('div', { class: 'w-end' }, note('Screenshot this for the group.'), h('button', { type: 'button', class: 'w-back', onClick: replay }, 'Play again'))],
+    copy: [h('div', { class: 'w-end' }, note('Screenshot this for the group.'), h('button', { type: 'button', class: 'w-back', 'aria-label': 'Play again', onClick: replay }, icon('replay')))],
     party: true,
   }), { hold: true });
 
@@ -321,14 +321,15 @@ export function openWrapped(ctx, { state, period, label }) {
     root.classList.add('closing');
     setTimeout(() => root.remove(), 300);
   };
-  const pause = h('button', { type: 'button', class: 'w-pause', onClick: () => setPaused(!paused) }, 'Pause');
+  const pause = h('button', { type: 'button', class: 'w-pause', 'aria-label': 'Pause', onClick: () => setPaused(!paused) }, icon('pause'));
   function setPaused(value) {
     paused = value;
-    pause.textContent = paused ? 'Play' : 'Pause';
+    pause.replaceChildren(icon(paused ? 'play' : 'pause'));
+    pause.setAttribute('aria-label', paused ? 'Play' : 'Pause');
   }
   const root = h('div', { class: 'wrapped', role: 'dialog', 'aria-label': 'Wrapped' },
     layers,
-    h('div', { class: 'w-chrome' }, bars, h('div', { class: 'w-controls' }, pause, h('button', { type: 'button', class: 'w-close', onClick: close }, 'Close'))));
+    h('div', { class: 'w-chrome' }, bars, h('div', { class: 'w-controls' }, pause, h('button', { type: 'button', class: 'w-close', 'aria-label': 'Close', onClick: close }, icon('close')))));
 
   function show(i) {
     index = i;

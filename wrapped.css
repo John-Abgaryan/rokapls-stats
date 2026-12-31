@@ -28,7 +28,8 @@ body.wrapped-open #background { display: none; }
 .w-bars span { flex: 1; height: 3px; overflow: hidden; background: rgb(128 128 128 / .4); }
 .w-bars i { display: block; height: 100%; background: currentColor; transform: scaleX(0); transform-origin: left; }
 .w-controls { display: flex; justify-content: flex-end; gap: 10px; }
-.w-controls button { min-width: 56px; min-height: 44px; padding: 0 2px; font: 800 18px/1 var(--display); text-transform: uppercase; }
+.w-controls button { display: flex; align-items: center; justify-content: center; width: 44px; height: 44px; }
+.w-controls .icon { width: 26px; height: 26px; }
 
 .w-layer { position: absolute; inset: 0; overflow: hidden; background: var(--w-bg); color: var(--w-ink); padding: calc(env(safe-area-inset-top) + 66px) 18px calc(env(safe-area-inset-bottom) + 24px); }
 .w-layer.in-circle { animation: w-circle .6s var(--ease) both; }
@@ -177,7 +178,7 @@ body.wrapped-open #background { display: none; }
 .w-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); align-self: stretch; gap: 10px 4px; text-align: center; }
 .w-grid b { display: block; font: 900 34px/1 var(--display); }
 .w-grid span { font-size: 11px; font-weight: 700; text-transform: uppercase; }
-.w-back { min-height: 44px; padding: 0 12px; font: 800 19px/1 var(--display); text-transform: uppercase; text-decoration: underline; text-underline-offset: 4px; }
+.w-back { display: flex; flex: none; align-items: center; justify-content: center; width: 48px; height: 48px; border: 2px solid currentColor; border-radius: 50%; }
 
 /* summary */
 .w-poster { display: flex; flex-direction: column; gap: 8px; }
@@ -195,7 +196,6 @@ body.wrapped-open #background { display: none; }
 .w-spot b { min-width: 0; font: 900 26px/1 var(--display); text-transform: uppercase; }
 .w-end { display: flex; align-self: stretch; justify-content: space-between; align-items: center; gap: 10px; }
 .w-end .w-note { font-size: 13px; }
-.w-end .w-back { flex: none; padding: 0; }
 
 /* confetti */
 .w-confetti { position: absolute; inset: 0; z-index: 1; overflow: hidden; pointer-events: none; }

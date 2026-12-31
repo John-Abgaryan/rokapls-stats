@@ -62,6 +62,26 @@ export function arrivalRanks(hangout) {
   return ranks;
 }
 
+const ICONS = {
+  close: 'M6 6L18 18M18 6L6 18',
+  pause: 'M8.5 5V19M15.5 5V19',
+  play: 'M8 5L19 12L8 19Z',
+  replay: 'M4.5 12A7.5 7.5 0 1 0 7 6.4M6.5 2.5V7H11',
+  back: 'M15 5L8 12L15 19',
+};
+
+/** A drawn icon in the current text color. Give the button around it an aria-label. */
+export function icon(name) {
+  const make = (tag, attrs) => {
+    const el = document.createElementNS('http://www.w3.org/2000/svg', tag);
+    for (const [key, value] of Object.entries(attrs)) el.setAttribute(key, value);
+    return el;
+  };
+  const svg = make('svg', { viewBox: '0 0 24 24', class: 'icon', 'aria-hidden': 'true' });
+  svg.append(make('path', { d: ICONS[name], fill: name === 'play' ? 'currentColor' : 'none', stroke: 'currentColor', 'stroke-width': name === 'pause' ? 3.6 : 2.6, 'stroke-linecap': 'round', 'stroke-linejoin': 'round' }));
+  return svg;
+}
+
 export function sectionTitle(title, extra) {
   return h('div', { class: 'section-title' }, h('h2', null, title), extra);
 }
