@@ -12,6 +12,7 @@ import { renderCrew } from './views/crew.js';
 import { renderGallery } from './views/gallery.js';
 import { renderCalendar } from './views/calendar.js';
 import { createGallery } from './gallery-api.js';
+import { standinMode, checkInbox } from './standin.js';
 import { mountTabBar, mountBackground } from '../vendor/tabbar.js';
 
 /** The bottom bar, the same for everyone. */
@@ -42,7 +43,7 @@ function memoryStorage() {
 
 function start({ role, key, token }) {
   const admin = role === 'admin';
-  const pages = admin ? [...ADMIN_PAGES, ...PAGES] : PAGES;
+  const pages = admin ? [...ADMIN_PAGES, ...PAGES] : [...PAGES];
   const main = document.getElementById('app');
   // Visitors never write to this phone's own log.
   const store = createStore(admin ? window.localStorage : memoryStorage());
@@ -78,6 +79,7 @@ function start({ role, key, token }) {
 
   function render(animate = false) {
     const view = h('div', { class: `view${animate ? ' enter' : ''}` },
+      standin?.available && !standin.active && h('button', { type: 'button', class: 'btn outline wide standin-enter', onClick: standin.enter }, 'I’m the stand-in'),
       page.render(ctx),
       !admin && h('button', { type: 'button', class: 'link logout', onClick: () => ctx.lock() }, 'Log out'));
     main.replaceChildren(view);
@@ -99,6 +101,33 @@ function start({ role, key, token }) {
   document.body.classList.toggle('has-admin', admin);
   addBar(document.getElementById('tabs'), PAGES, false);
   if (admin) addBar(document.getElementById('admin-tabs'), ADMIN_PAGES, true);
+
+  // A friend standing in for the admin gets a Tonight tab of their own, with its own log.
+  const standin = admin ? null : standinMode(ctx, { onChange: applyStandin });
+  const standinPage = standin && {
+    id: 'home',
+    label: 'Tonight',
+    render: () => renderHome({ ...ctx, store: standin.draft, admin: true, standin }),
+  };
+  let standinBar = false;
+  function applyStandin() {
+    const on = standin.active;
+    const element = document.getElementById('admin-tabs');
+    if (on && !standinBar) {
+      addBar(element, [standinPage], true);
+      standinBar = true;
+    }
+    element.hidden = !on;
+    document.body.classList.toggle('has-admin', on);
+    if (on && !pages.includes(standinPage)) pages.unshift(standinPage);
+    if (!on && pages.includes(standinPage)) {
+      pages.splice(pages.indexOf(standinPage), 1);
+      if (page === standinPage) page = pages[0];
+    }
+    highlight();
+    render(false);
+  }
+  standin?.draft.subscribe(() => render(false));
 
   store.subscribe(() => render(false));
   store.onError(() => toast('Could not save. Storage may be full or blocked.'));
@@ -129,6 +158,7 @@ function start({ role, key, token }) {
     ctx.shared = text === null ? 'empty' : 'ready';
     shown = text;
     store.importData(text ?? NOTHING); // redraws through subscribe
+    standin.seed();
     if (first) render(true);
   }
   async function pull() {
@@ -160,6 +190,9 @@ function start({ role, key, token }) {
   if (admin) {
     // Publishing first: an empty phone takes the online stats before the crew is added.
     publisher.sync().then(loadCrew);
+    const lookForNight = () => checkInbox(ctx).then(() => render(false));
+    lookForNight();
+    document.addEventListener('visibilitychange', () => document.visibilityState === 'visible' && lookForNight());
     navigator.storage?.persist?.().catch(() => {});
   } else {
     const cached = localStorage.getItem(SHARED_CACHE);
@@ -169,7 +202,13 @@ function start({ role, key, token }) {
       localStorage.removeItem(SHARED_CACHE);
     }
     pull();
-    loadCrew();
+    loadCrew().then(standin.seed);
+    if (standin.active) {
+      applyStandin();
+      ctx.go('home'); // they are here to log
+    }
+    standin.check();
+    document.addEventListener('visibilitychange', () => document.visibilityState === 'visible' && standin.check());
     document.addEventListener('visibilitychange', () => document.visibilityState === 'visible' && pull());
   }
 }

@@ -55,7 +55,7 @@ export function friendSheet(ctx, friendId, hangoutId, back) {
     };
 
     const header = sheetHead(friend, friend.name,
-      past ? fmtDay(given.day) : rank ? `Arrived ${ordinal(rank)} tonight` : hangout ? 'Not marked as arrived yet' : 'Logging starts a new hangout');
+      past ? fmtDay(given.day) : rank ? `Arrived ${ordinal(rank)} tonight` : hangout ? 'Not marked as arrived yet' : null);
 
     const chip = (label, value) => h('button', {
       type: 'button',
@@ -110,7 +110,6 @@ export function friendSheet(ctx, friendId, hangoutId, back) {
           h('button', { type: 'button', class: 'btn ghost', onClick: () => { payMode = false; sheet.refresh(); } }, 'Back'),
           h('button', { type: 'submit', class: 'btn primary' }, 'Save'),
         ),
-        h('p', { class: 'muted small' }, 'Leave it empty to just count that they paid.'),
       );
       return [header, times, form];
     }
@@ -256,7 +255,7 @@ export function hangoutSheet(ctx, hangoutId) {
         h('button', { type: 'button', class: 'mini', onClick: () => friendSheet(ctx, f.id, hangoutId, reopen) }, picture(f, 'md'), h('span', null, f.name)))),
       hangout.events.length
         ? [sectionTitle('Timeline'), timeline(ctx, hangout, reopen)]
-        : h('p', { class: 'muted' }, 'Nothing logged yet. Tap a friend above.'),
+        : h('p', { class: 'muted' }, 'Nothing logged yet.'),
       confirmButton('Delete hangout', () => {
         const undo = store.deleteHangout(hangoutId);
         closeSheet();

@@ -197,7 +197,7 @@ body.wrapped-open #background { display: none; }
 .w-list b { display: block; font: 900 20px/1.05 var(--display); text-transform: uppercase; }
 .w-spot { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; }
 .w-spot b { min-width: 0; font: 900 26px/1 var(--display); text-transform: uppercase; }
-.w-end { display: flex; align-self: stretch; justify-content: space-between; align-items: center; gap: 10px; }
+.w-end { display: flex; align-self: stretch; justify-content: center; align-items: center; gap: 10px; }
 .w-end .w-note { font-size: 13px; }
 
 /* confetti */

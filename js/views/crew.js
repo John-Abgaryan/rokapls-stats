@@ -3,6 +3,7 @@ import { picture, pageTitle, sectionTitle, fmtTime, plural } from '../ui.js';
 import { dayKey, randomColor } from '../store.js';
 import { addFriendForm } from './home.js';
 import { personFor } from '../people.js';
+import { standinSection } from '../standin.js';
 
 /** Opens GitHub's key form with the name, expiry and permission already filled in. */
 const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
@@ -133,7 +134,6 @@ function shareSection(ctx) {
   const connectForm = () => {
     const input = h('input', { type: 'password', class: 'field', placeholder: 'Paste the key', autocomplete: 'off', autocapitalize: 'off', spellcheck: 'false', 'aria-label': 'GitHub key' });
     return [
-      h('p', { class: 'muted' }, 'Visitors see nothing until you connect this phone. You do it once.'),
       h('ol', { class: 'steps' },
         h('li', null, h('a', { href: KEY_PAGE, target: '_blank', rel: 'noopener noreferrer' }, 'Open the GitHub key page')),
         h('li', null, 'Under Repository access choose “Only select repositories”, then pick rokapls-stats.'),
@@ -151,7 +151,6 @@ function shareSection(ctx) {
           }
         },
       }, input, h('button', { type: 'submit', class: 'btn primary' }, 'Connect')),
-      h('p', { class: 'muted small' }, 'Your stats go online scrambled with your passwords. That stops snooping, not a determined person.'),
     ];
   };
 
@@ -195,6 +194,7 @@ export function renderCrew(ctx) {
 
   return [
     pageTitle('Gang'),
+    standinSection(ctx),
     addFriendForm(ctx),
     h('div', { class: 'list' }, store.activeFriends().length
       ? store.activeFriends().map((f) => h('button', { type: 'button', class: 'item', onClick: () => editFriend(ctx, f.id) }, picture(f, 'sm'), h('b', null, f.name), personFor(f)?.admin && h('em', { class: 'admin-tag' }, 'Admin'), h('span', null, 'Edit')))
@@ -221,7 +221,6 @@ export function renderCrew(ctx) {
 
     h('section', { class: 'stack' },
       sectionTitle('Backup'),
-      h('p', { class: 'muted' }, 'Save a copy to Files or iCloud now and then.'),
       h('p', null, `Last backup: ${settings.lastBackupAt ? new Date(settings.lastBackupAt).toLocaleDateString('en-GB') : 'never'}`),
       h('button', { type: 'button', class: 'btn primary', onClick: () => exportBackup(ctx) }, 'Save backup'),
       h('button', { type: 'button', class: 'btn outline', onClick: () => picker.click() }, 'Restore from backup'),

@@ -151,7 +151,7 @@ function periodMenu(ctx, years) {
 export function renderStats(ctx) {
   const { store } = ctx;
   const years = yearsWithData(store.state);
-  if (!years.length) return [pageTitle('Stats'), previewButton(ctx), noData(ctx, 'No stats yet', 'Log your first hangout and the numbers appear here.')];
+  if (!years.length) return [pageTitle('Stats'), previewButton(ctx), noData(ctx, 'No stats yet')];
 
   const months = monthsWithData(store.state); // oldest first
   if (!months.includes(chosen.month)) chosen.month = months[months.length - 1];
@@ -206,6 +206,6 @@ export function renderStats(ctx) {
       sectionTitle('Awards'),
       awardList(store, stats.awards.slice(0, AWARDS_SHOWN)),
       stats.awards.length > AWARDS_SHOWN && h('button', { type: 'button', class: 'btn outline wide show-all', onClick: () => allAwards(ctx, stats.awards, label) }, 'Show all')),
-    h('section', { class: 'block' }, sectionTitle('Leaderboard', h('span', null, 'tap for details')), board),
+    h('section', { class: 'block' }, sectionTitle('Leaderboard'), board),
   ];
 }

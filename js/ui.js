@@ -94,16 +94,16 @@ export function pageTitle(title, note) {
 }
 
 const SHARED_MESSAGES = {
-  loading: ['Loading', 'Getting the latest stats.'],
+  loading: ['Loading'],
   error: ['Could not load', 'Check your internet, then open this again.'],
 };
 
 /** Shown on a screen with nothing to list. Visitors get a message about the published stats. */
 export function noData(ctx, title, text) {
   if (ctx.admin) return emptyState(title, text);
-  return emptyState(...(SHARED_MESSAGES[ctx.shared] ?? ['Nothing shared yet', 'Check back after the next hangout.']));
+  return emptyState(...(SHARED_MESSAGES[ctx.shared] ?? ['Nothing shared yet']));
 }
 
 export function emptyState(title, text) {
-  return h('div', { class: 'empty' }, h('h3', null, title), h('p', null, text));
+  return h('div', { class: 'empty' }, h('h3', null, title), text && h('p', null, text));
 }

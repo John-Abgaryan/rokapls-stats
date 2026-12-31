@@ -12,7 +12,7 @@ function addPastSheet(ctx) {
     const date = h('input', { type: 'date', class: 'field', max: today, value: today, required: true });
     const spots = spotTags(ctx, { placeholder: 'Optional' });
     return [
-      h('header', { class: 'sheet-head' }, h('div', null, h('h2', null, 'Past hangout'), h('p', null, 'For the ones you forgot to log.'))),
+      h('header', { class: 'sheet-head' }, h('div', null, h('h2', null, 'Past hangout'))),
       h('form', {
         class: 'stack',
         onSubmit: (e) => {
@@ -116,6 +116,6 @@ export function renderHistory(ctx) {
     pageTitle('History', plural(hangouts.length, ['hangout', 'hangouts'])),
     hangouts.length > 0 && h('div', { class: 'search' }, search.box, search.list),
     ctx.admin && store.activeFriends().length > 0 && h('button', { type: 'button', class: 'btn outline wide add-past', onClick: () => addPastSheet(ctx) }, 'Add past hangout'),
-    hangouts.length ? results : noData(ctx, 'No hangouts yet', 'Log something on the first tab and it shows up here.'),
+    hangouts.length ? results : noData(ctx, 'No hangouts yet'),
   ];
 }

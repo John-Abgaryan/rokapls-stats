@@ -3,6 +3,7 @@ import { picture, fmtDay, fmtTime, arrivalRanks, sectionTitle } from '../ui.js';
 import { friendSheet, timeline, placeForm } from '../sheets.js';
 import { dayKey } from '../store.js';
 import { pictureFor } from '../people.js';
+import { inboxBanner } from '../standin.js';
 
 let settingUp = false;
 /** Used when the crew arrives by itself, so there is nothing left to set up. */
@@ -73,14 +74,15 @@ export function renderHome(ctx) {
     h('p', null, fmtDay(dayKey(Date.now()), { weekday: 'long', day: 'numeric', month: 'long' })));
 
   // Setup stays open until "Done", so the whole crew can be added in one go.
+  const { standin } = ctx; // set when a friend is logging for the admin
+  if (standin && !friends.length) return [header, h('p', { class: 'muted' }, 'Loading')];
   if (!friends.length) settingUp = true;
-  if (settingUp) {
+  if (settingUp && !standin) {
     return [
       header,
       banners(ctx),
       h('section', { class: 'setup' },
         h('h2', null, 'Add your crew'),
-        h('p', { class: 'muted' }, 'Everyone once, yourself included. After that it’s two taps to log anything.'),
         addFriendForm(ctx),
         friends.length > 0 && [
           h('ul', { class: 'roster' }, friends.map((f) => h('li', null, picture(f, 'sm'), h('span', null, f.name)))),
@@ -124,7 +126,7 @@ export function renderHome(ctx) {
 
   return [
     header,
-    banners(ctx),
+    !standin && [banners(ctx), inboxBanner(ctx)],
     hangout
       ? h('section', { class: 'live' },
         h('div', { class: 'live-head' },
@@ -140,8 +142,9 @@ export function renderHome(ctx) {
             },
           }, 'End')),
         placeForm(ctx, hangout))
-      : h('p', { class: 'hint' }, 'Tap someone to log. The first tap starts tonight’s hangout.'),
+      : null,
     h('div', { class: 'grid' }, friends.map(tile)),
     hangout?.events.length > 0 && [sectionTitle('Tonight’s log'), timeline(ctx, hangout)],
+    standin && store.state.hangouts.some((x) => x.events.length) && h('button', { type: 'button', class: 'btn primary wide send-night', onClick: standin.send }, `Send to ${standin.adminName()}`),
   ];
 }

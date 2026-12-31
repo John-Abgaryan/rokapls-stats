@@ -118,7 +118,6 @@ export function renderCalendar(ctx) {
       h('div', { class: 'month-nav' }, arrow('Previous month', '‹', -1), h('button', { type: 'button', class: 'btn outline', onClick: () => move(today.slice(0, 7)) }, 'Today'), arrow('Next month', '›', 1)),
       h('div', { class: 'weekdays', 'aria-hidden': 'true' }, ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'].map((d) => h('span', null, d))),
       grid,
-      h('p', { class: 'muted small' }, 'Pink means a hangout. A face is a birthday and a white dot means photos.'),
       h('section', { class: 'stack' },
         sectionTitle('This month'),
         line('Hangouts', stats.hangoutCount ? plural(stats.hangoutCount, ['time', 'times']) : 'None'),

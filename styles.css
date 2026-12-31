@@ -153,7 +153,8 @@ h1, h2, h3 { font-family: var(--display); font-weight: 900; text-transform: uppe
 .banner { display: flex; align-items: center; gap: 12px; width: 100%; text-align: left; padding: 10px 0 10px 12px; border-left: 3px solid var(--pink); font-size: 13px; }
 .banner p { flex: 1; }
 .banner > button { color: var(--muted); font-size: 13px; min-height: 40px; padding: 0 4px; }
-.hint { color: var(--muted); font-size: 14px; }
+.code { font: 900 64px/1 var(--display); letter-spacing: .14em; text-align: center; -webkit-user-select: all; user-select: all; }
+#admin-tabs[hidden] { display: none; }
 .empty { padding: 56px 0; color: var(--muted); }
 .empty h3 { color: var(--text); font-size: 34px; margin-bottom: 8px; }
 

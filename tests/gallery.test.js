@@ -112,3 +112,29 @@ test('the Wrapped song is only for people with a password', async () => {
   assert.equal(await (await client(env, 'view').music()).text(), 'la la');
   await assert.rejects(client(env, 'guess').music(), /401/);
 });
+
+test('a stand-in can only hand a night to the admin, with that night’s code', async () => {
+  const env = server();
+  const admin = client(env, 'admin');
+  const friend = client(env, 'view', null);
+  const pass = { name: 'Alex', day: '2026-12-31', expires: Date.now() + 3600e3 };
+  assert.deepEqual(await friend.standin(), { active: false, pass: null });
+  await assert.rejects(client(env, 'admin', null).startStandin(pass), refused(403));
+  await assert.rejects(friend.startStandin(pass), refused(403));
+  const { code } = (await admin.startStandin(pass)).pass;
+  assert.match(code, /^[A-Z2-9]{6}$/);
+  assert.equal((await friend.standin('NOPE00')).pass, null);
+  assert.equal((await friend.standin(code.toLowerCase())).pass.name, 'Alex');
+  await assert.rejects(friend.sendNight('NOPE00', [{}]), refused(403));
+  await assert.rejects(friend.sendNight(code, []), refused(400));
+  await friend.sendNight(code, [{ id: 'h1' }]);
+  assert.deepEqual((await admin.standin()).night.hangouts, [{ id: 'h1' }]);
+  await assert.rejects(friend.discardNight(), refused(403));
+  await admin.discardNight();
+  assert.equal((await admin.standin()).night, null);
+  await admin.endStandin();
+  await assert.rejects(friend.sendNight(code, [{ id: 'h1' }]), refused(403));
+  // an old code is dead
+  await env.BUCKET.put('standin.json', JSON.stringify({ pass: { ...pass, code, expires: Date.now() - 1 }, night: null }));
+  assert.equal((await friend.standin(code)).pass, null);
+});

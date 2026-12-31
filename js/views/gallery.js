@@ -19,8 +19,8 @@ export function renderGallery(ctx) {
         progress && h('p', { class: 'progress' }, progress),
         list && h('p', { class: 'muted small' }, `${size(list.used)} of ${size(list.limit)} used`)),
     ];
-    if (!list) parts.push(problem ? emptyState('Could not load', problem) : emptyState('Loading', 'Getting the photos.'));
-    else if (!count) parts.push(emptyState('No photos yet', ctx.admin ? 'Add the first ones.' : 'Check back later.'));
+    if (!list) parts.push(problem ? emptyState('Could not load', problem) : emptyState('Loading'));
+    else if (!count) parts.push(emptyState('No photos yet'));
     else parts.push(photoGrid(ctx, list.photos));
     root.replaceChildren(...parts.filter(Boolean));
   };

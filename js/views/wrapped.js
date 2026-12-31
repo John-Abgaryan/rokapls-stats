@@ -262,7 +262,7 @@ function buildSlides({ ctx, state, period, label, replay }) {
         squeeze(art);
       };
       list();
-      return { art: [art], copy: [kicker('Tap your face'), title('Your card')] };
+      return { art: [art], copy: [title('Your card')] };
     }, { hold: true });
   }
 
@@ -276,7 +276,7 @@ function buildSlides({ ctx, state, period, label, replay }) {
         h('div', null, h('b', { 'data-fit': true }, money(Math.round(stats.totalPaid))), h('span', null, 'spent'))),
       h('div', { class: 'w-list' }, stats.awards.map((a) => h('div', null, h('span', null, a.title), h('b', { 'data-fit': true }, who(people(a.ids), active.length))))),
       stats.topPlace && h('p', { class: 'w-spot' }, h('span', null, 'Spot'), h('b', { 'data-fit': true }, stats.topPlace.place)))],
-    copy: [h('div', { class: 'w-end' }, note('Screenshot this for the group.'), h('button', { type: 'button', class: 'w-back', 'aria-label': 'Play again', onClick: replay }, icon('replay')))],
+    copy: [h('div', { class: 'w-end' }, h('button', { type: 'button', class: 'w-back', 'aria-label': 'Play again', onClick: replay }, icon('replay')))],
     party: true,
   }), { hold: true });
 

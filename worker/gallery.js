@@ -17,6 +17,10 @@ const MAX_THUMB_BYTES = 2e5;
 const ORIGINS = ['https://john-abgaryan.github.io'];
 const INDEX = 'index.json';
 const REPO = 'John-Abgaryan/rokapls-stats';
+// The stand-in's one-night code, and the night they sent, waiting for the admin.
+const STANDIN = 'standin.json';
+const MAX_NIGHT_BYTES = 40000;
+const CODE_LETTERS = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'; // none that look alike
 const DAY = 86400;
 
 const encoder = new TextEncoder();
@@ -118,6 +122,65 @@ async function upload(request, env) {
   return json({ photo });
 }
 
+async function readStandin(env) {
+  const object = await env.BUCKET.get(STANDIN);
+  const saved = object ? await object.json() : null;
+  return saved && saved.pass.expires > Date.now() ? saved : null;
+}
+
+const saveStandin = (env, pass, night) => env.BUCKET.put(STANDIN, JSON.stringify({ pass, night }));
+
+async function standin(request, env, url, role) {
+  const current = await readStandin(env);
+  const code = (request.headers.get('X-Standin-Code') || '').toUpperCase();
+  const isStandin = !!current && !!code && (await sameSecret(code, current.pass.code));
+
+  if (url.pathname === '/standin' && request.method === 'GET') {
+    if (role === 'admin') return json({ pass: current?.pass ?? null, night: current?.night ?? null });
+    const { name, day, expires } = current?.pass ?? {};
+    return json({ active: !!current, pass: isStandin ? { name, day, expires } : null });
+  }
+
+  // The stand-in may only hand a night over. It changes nothing until the admin accepts it.
+  if (url.pathname === '/standin/night' && request.method === 'POST') {
+    if (!isStandin) return json({ error: 'That code is no longer valid' }, 403);
+    const text = await request.text();
+    if (text.length > MAX_NIGHT_BYTES) return json({ error: 'Too much to send' }, 413);
+    let hangouts = null;
+    try {
+      ({ hangouts } = JSON.parse(text));
+    } catch {
+      // refused below
+    }
+    if (!Array.isArray(hangouts) || !hangouts.length || hangouts.length > 3) return json({ error: 'Nothing to send' }, 400);
+    await saveStandin(env, current.pass, { at: Date.now(), hangouts });
+    return json({ ok: true });
+  }
+
+  if (role !== 'admin') return json({ error: 'Only the admin can do that' }, 403);
+  if (!(await isOwner(request, env))) return json({ error: 'Connect your GitHub key in Gang first' }, 403);
+  if (url.pathname === '/standin/night' && request.method === 'DELETE') {
+    if (current) await saveStandin(env, current.pass, null);
+    return json({ ok: true });
+  }
+  if (url.pathname === '/standin' && request.method === 'DELETE') {
+    await env.BUCKET.delete(STANDIN);
+    return json({ ok: true });
+  }
+  if (url.pathname === '/standin' && request.method === 'POST') {
+    const body = await request.json().catch(() => ({}));
+    const name = String(body.name ?? '').slice(0, 30);
+    const day = String(body.day ?? '');
+    const expires = Math.min(Number(body.expires) || 0, Date.now() + 2 * DAY * 1000);
+    if (!name || !/^\d{4}-\d{2}-\d{2}$/.test(day) || expires <= Date.now()) return json({ error: 'Pick a friend for tonight' }, 400);
+    const letters = [...crypto.getRandomValues(new Uint8Array(6))].map((b) => CODE_LETTERS[b % CODE_LETTERS.length]);
+    const pass = { name, day, expires, code: letters.join('') };
+    await saveStandin(env, pass, null);
+    return json({ pass });
+  }
+  return json({ error: 'Not found' }, 404);
+}
+
 async function route(request, env, url) {
   const image = url.pathname.match(/^\/(full|thumb)\/([0-9a-f-]{36})$/);
   if (image && request.method === 'GET') {
@@ -135,6 +198,8 @@ async function route(request, env, url) {
     const object = await env.BUCKET.get('crew.json');
     return object ? new Response(object.body, { headers: { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' } }) : json({ people: [] });
   }
+
+  if (url.pathname === '/standin' || url.pathname === '/standin/night') return standin(request, env, url, role);
 
   // The Wrapped song, uploaded with `wrangler r2 object put`. It stays out of the public repository.
   if (url.pathname === '/music' && request.method === 'GET') {
@@ -171,7 +236,7 @@ export default {
     if (request.method === 'OPTIONS') {
       return new Response(null, {
         status: 204,
-        headers: { ...cors, 'Access-Control-Allow-Methods': 'GET, POST, DELETE', 'Access-Control-Allow-Headers': 'Authorization, Content-Type, X-Owner-Key', 'Access-Control-Max-Age': '86400' },
+        headers: { ...cors, 'Access-Control-Allow-Methods': 'GET, POST, DELETE', 'Access-Control-Allow-Headers': 'Authorization, Content-Type, X-Owner-Key, X-Standin-Code', 'Access-Control-Max-Age': '86400' },
       });
     }
     let response;

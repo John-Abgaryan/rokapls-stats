@@ -127,7 +127,7 @@ export function openViewer(ctx, photos, start) {
   const foot = h('div', { class: 'viewer-foot' });
   const resetFoot = () => foot.replaceChildren(canEdit && canChangePhotos(ctx)
     ? confirmButton('Delete photo', remove)
-    : h('p', { class: 'muted small' }, 'Hold the photo to save it.'));
+    : '');
 
   const root = h('div', { class: 'viewer', role: 'dialog', 'aria-label': 'Photo' },
     h('div', { class: 'viewer-bar' }, counter, h('button', { type: 'button', class: 'viewer-close', onClick: close }, 'Close')),

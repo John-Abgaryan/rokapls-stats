@@ -331,6 +331,23 @@ export function createStore(storage, now = () => Date.now()) {
       };
     },
 
+    /** Adds a night logged on a stand-in's phone. Anything already here is not doubled. */
+    mergeNight(night) {
+      const events = night.events.filter((e) => friend(e.friendId));
+      if (!events.length) return false;
+      let h = hangout(night.id) ?? state.hangouts.find((x) => x.day === night.day);
+      if (!h) {
+        h = { ...night, events: [], endedAt: night.endedAt ?? (night.day === dayKey(now()) ? null : now()) };
+        state.hangouts.push(h);
+      }
+      for (const e of events) {
+        const once = action(e.type)?.unique;
+        if (!h.events.some((x) => x.id === e.id || (once && x.friendId === e.friendId && x.type === e.type))) h.events.push(e);
+      }
+      h.places = cleanPlaces([...h.places, ...night.places.map((name) => addPlace(name))]).slice(0, 8); // saved spelling
+      commit();
+      return true;
+    },
     createHangout(day, places = []) {
       // A hangout added for another day is history, not "live".
       const names = cleanPlaces([places].flat()).slice(0, 8).map((name) => addPlace(name));

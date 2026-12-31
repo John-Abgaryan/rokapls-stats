@@ -53,3 +53,19 @@ test('the preview month has enough in it to show every kind of slide', () => {
   assert.ok(stats.topDuo && stats.topPlace && stats.totalPaid && stats.totalMinutes);
   assert.ok(computeStats(state, '2026-11').hangoutCount > 0);
 });
+
+test('a stand-in’s night is added without doubling anything', () => {
+  const store = createStore(memory());
+  const ani = store.addFriend('Ani');
+  const mine = store.createHangout('2026-12-07', 'Peponi');
+  store.logEvent({ friendId: ani.id, type: 'arrived', hangoutId: mine.id, at: 1000 });
+  const event = (id, friendId, type, at, extra) => ({ id, friendId, type, at, ...extra });
+  const night = { id: 'theirs', day: '2026-12-07', places: ['latina'], createdAt: 1, endedAt: null, events: [
+    event('e1', ani.id, 'arrived', 2000), event('e2', ani.id, 'paid', 3000, { amount: 5 }), event('e3', 'nobody', 'arrived', 1),
+  ] };
+  assert.equal(store.mergeNight(night), true);
+  assert.equal(store.mergeNight(night), true);
+  assert.equal(store.state.hangouts.length, 1);
+  assert.deepEqual(store.state.hangouts[0].events.map((e) => e.type), ['arrived', 'paid']);
+  assert.deepEqual(store.state.hangouts[0].places, ['Peponi', 'Latina']);
+});
