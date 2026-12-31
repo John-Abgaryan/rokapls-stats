@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { createStore, dayKey, timeOnDay, KEY } from '../js/store.js';
+import { createStore, dayKey, timeOnDay, randomColor, KEY } from '../js/store.js';
+import { checkPassword, isUnlocked, unlock, lock } from '../js/auth.js';
 import { computeStats } from '../js/stats.js';
 
 function memory() {
@@ -130,4 +131,34 @@ test('bad imports are rejected and corrupt storage is preserved', () => {
   const broken = createStore(storage);
   assert.equal(broken.loadFailed, true);
   assert.equal(storage.getItem(`${KEY}:corrupt`), '{nope');
+});
+
+test('each friend gets their own random color, and backups with emoji still load', () => {
+  const { store } = setup();
+  const colors = store.state.friends.map((f) => f.color);
+  assert.equal(new Set(colors).size, 3);
+  colors.forEach((c) => assert.match(c, /^#[0-9a-f]{6}$/));
+  assert.match(randomColor(colors), /^#[0-9a-f]{6}$/);
+  const old = JSON.parse(store.exportData());
+  old.friends[0].emoji = 'x';
+  old.actions[0].emoji = 'y';
+  store.importData(JSON.stringify(old));
+  assert.equal('emoji' in store.state.friends[0], false);
+  assert.equal('emoji' in store.state.actions[0], false);
+  assert.equal(store.state.friends[0].color, colors[0]);
+});
+
+test('a wrong password is rejected; remember me decides what survives a restart', async () => {
+  assert.equal(await checkPassword('nope'), false);
+  assert.equal(await checkPassword(''), false);
+  const local = memory();
+  const session = memory();
+  assert.equal(isUnlocked(local, session), false);
+  unlock(local, session, false);
+  assert.equal(isUnlocked(local, session), true);
+  assert.equal(isUnlocked(local, memory()), false);
+  unlock(local, session, true);
+  assert.equal(isUnlocked(local, memory()), true);
+  lock(local, session);
+  assert.equal(isUnlocked(local, session), false);
 });

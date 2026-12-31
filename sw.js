@@ -1,12 +1,14 @@
 // Offline support. Network first, so a new version shows up as soon as you're online.
 
-const CACHE = 'rokapls-shell-v1';
+const CACHE = 'rokapls-shell-v2';
 const SHELL = [
   './',
   'index.html',
   'styles.css',
   'manifest.webmanifest',
   'js/app.js',
+  'js/auth.js',
+  'js/lock.js',
   'js/store.js',
   'js/stats.js',
   'js/dom.js',
@@ -17,6 +19,11 @@ const SHELL = [
   'js/views/stats.js',
   'js/views/crew.js',
   'js/views/wrapped.js',
+  'vendor/tabbar.js',
+  'vendor/tabbar.css',
+  'fonts/condensed-latin.woff2',
+  'fonts/condensed-latin-ext.woff2',
+  'fonts/condensed-cyrillic.woff2',
   'icons/icon-192.png',
   'icons/apple-touch-icon.png',
 ];

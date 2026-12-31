@@ -1,10 +1,13 @@
 // Bottom sheets: log something for a friend, edit an entry, view a hangout.
 
-import { h, openSheet, closeSheet, toast, burst, confirmButton } from './dom.js';
-import { avatar, fmtTime, fmtDay, money, parseAmount, ordinal, arrivalRanks, sectionTitle } from './ui.js';
+import { h, openSheet, closeSheet, toast, confirmButton } from './dom.js';
+import { picture, fmtTime, fmtDay, money, parseAmount, ordinal, plural, arrivalRanks, sectionTitle } from './ui.js';
 import { dayKey, timeOnDay } from './store.js';
 
-const timeValue = (ts) => fmtTime(ts);
+const sheetHead = (friend, title, note) =>
+  h('header', { class: 'sheet-head' },
+    friend && picture(friend, 'lg'),
+    h('div', null, h('h2', null, title), note && h('p', null, note)));
 
 /**
  * The main flow: tap a friend, tap what happened.
@@ -17,7 +20,7 @@ export function friendSheet(ctx, friendId, hangoutId, back) {
   const past = !!given && !(given.day === dayKey(Date.now()) && !given.endedAt);
   let offset = 0; // minutes ago, or null when a custom time is chosen
   let custom = past
-    ? timeValue(given.events.length ? Math.max(...given.events.map((e) => e.at)) : timeOnDay(given.day, '20:00'))
+    ? fmtTime(given.events.length ? Math.max(...given.events.map((e) => e.at)) : timeOnDay(given.day, '20:00'))
     : '';
   if (past) offset = null;
   let payMode = false;
@@ -33,7 +36,7 @@ export function friendSheet(ctx, friendId, hangoutId, back) {
       return timeOnDay(hangout?.day ?? dayKey(Date.now()), custom || fmtTime(Date.now()));
     };
 
-    const log = (action, amount, origin) => {
+    const log = (action, amount) => {
       const result = store.logEvent({ friendId, type: action.id, at: chosenTime(), amount, hangoutId });
       if (result.duplicate) {
         eventSheet(ctx, result.hangout.id, result.event.id, back);
@@ -42,26 +45,15 @@ export function friendSheet(ctx, friendId, hangoutId, back) {
       if (back) back();
       else closeSheet();
       ctx.flash(friendId); // after closing, because closing redraws the screen
-      if (origin) burst(origin.x, origin.y, action.emoji);
       const place = action.id === 'arrived' ? arrivalRanks(result.hangout).get(friendId) : null;
-      toast(`${action.emoji} ${friend.name} · ${action.label}${place ? ` (${ordinal(place)})` : ''}`, 'Undo', () => {
+      toast(`${friend.name} · ${action.label}${place ? ` (${ordinal(place)})` : ''}`, 'Undo', () => {
         result.undo();
         back?.();
       });
     };
 
-    const point = (el) => {
-      const r = el.getBoundingClientRect();
-      return { x: r.left + r.width / 2, y: r.top + r.height / 2 };
-    };
-
-    const header = h('header', { class: 'sheet-head' },
-      avatar(friend, 'lg'),
-      h('div', null,
-        h('h2', null, friend.name),
-        h('p', { class: 'muted' },
-          past ? fmtDay(given.day) : rank ? `Arrived ${ordinal(rank)} tonight` : hangout ? 'Not marked as arrived yet' : 'Logging starts a new hangout')),
-    );
+    const header = sheetHead(friend, friend.name,
+      past ? fmtDay(given.day) : rank ? `Arrived ${ordinal(rank)} tonight` : hangout ? 'Not marked as arrived yet' : 'Logging starts a new hangout');
 
     const chip = (label, value) => h('button', {
       type: 'button',
@@ -85,9 +77,9 @@ export function friendSheet(ctx, friendId, hangoutId, back) {
       },
     });
 
-    const times = h('div', { class: 'times' },
+    const times = h('div', { class: `times${past ? ' past' : ''}` },
       !past && [chip('Now', 0), chip('−5m', 5), chip('−15m', 15), chip('−30m', 30)],
-      past && h('span', { class: 'muted' }, 'Time'),
+      past && h('span', null, 'Time'),
       timeInput,
     );
 
@@ -107,10 +99,11 @@ export function friendSheet(ctx, friendId, hangoutId, back) {
           toast('That amount is not a number');
           return;
         }
-        log(store.action('paid'), amount ?? undefined, point(e.submitter ?? input));
+        log(store.action('paid'), amount ?? undefined);
       };
+      const currency = store.state.settings.currency;
       const form = h('form', { class: 'pay', onSubmit: save },
-        h('label', { class: 'muted' }, `How much did ${friend.name} pay?${store.state.settings.currency ? ` (${store.state.settings.currency})` : ''}`),
+        h('label', null, `How much did ${friend.name} pay?${currency ? ` (${currency})` : ''}`),
         input,
         h('div', { class: 'row' },
           h('button', { type: 'button', class: 'btn ghost', onClick: () => { payMode = false; sheet.refresh(); } }, 'Back'),
@@ -123,13 +116,18 @@ export function friendSheet(ctx, friendId, hangoutId, back) {
 
     const tiles = store.actions().filter((a) => !a.archived).map((action, i) => {
       const done = action.unique ? mine(action.id) : null;
-      const paidByMe = action.id === 'paid' ? hangout?.events.filter((e) => e.friendId === friendId && e.type === 'paid') ?? [] : [];
-      const sum = paidByMe.reduce((s, e) => s + (e.amount ?? 0), 0);
+      const payments = action.id === 'paid' ? hangout?.events.filter((e) => e.friendId === friendId && e.type === 'paid') ?? [] : [];
+      const sum = payments.reduce((s, e) => s + (e.amount ?? 0), 0);
+      const note = done
+        ? `Logged ${fmtTime(done.at)}, tap to edit`
+        : payments.length
+          ? `${sum ? money(sum, store.state.settings.currency) : plural(payments.length, ['time', 'times'])} so far`
+          : null;
       return h('button', {
         type: 'button',
         class: `action ${action.id}${done ? ' done' : ''}`,
         style: { '--i': i },
-        onClick: (e) => {
+        onClick: () => {
           if (done) return eventSheet(ctx, hangout.id, done.id, back);
           if (action.id === 'paid') {
             payMode = true;
@@ -137,13 +135,11 @@ export function friendSheet(ctx, friendId, hangoutId, back) {
             // iOS only opens the keyboard when focus happens inside the tap handler.
             return sheet.el.querySelector('.field.big')?.focus();
           }
-          return log(action, undefined, point(e.currentTarget));
+          return log(action);
         },
       },
-        h('span', { class: 'action-emoji' }, action.emoji),
         h('span', { class: 'action-label' }, action.label),
-        done && h('span', { class: 'action-note' }, `✓ ${fmtTime(done.at)} · edit`),
-        paidByMe.length > 0 && h('span', { class: 'action-note' }, `✓ ${sum ? money(sum, store.state.settings.currency) : `×${paidByMe.length}`}`),
+        note && h('span', { class: 'action-note' }, note),
       );
     });
 
@@ -158,7 +154,6 @@ export function eventSheet(ctx, hangoutId, eventId, back) {
     const event = hangout?.events.find((e) => e.id === eventId);
     if (!event) return h('p', null, 'This entry no longer exists.');
     const friend = store.friend(event.friendId);
-    const action = store.action(event.type);
     const time = h('input', { type: 'time', class: 'field', value: fmtTime(event.at), required: true });
     const amount = event.type === 'paid'
       ? h('input', { type: 'text', inputmode: 'decimal', class: 'field', value: event.amount ?? '', placeholder: 'No amount', maxlength: 12 })
@@ -166,9 +161,7 @@ export function eventSheet(ctx, hangoutId, eventId, back) {
     const done = () => (back ? back() : closeSheet());
 
     return [
-      h('header', { class: 'sheet-head' },
-        avatar(friend, 'lg'),
-        h('div', null, h('h2', null, friend?.name ?? 'Unknown'), h('p', { class: 'muted' }, `${action?.emoji ?? ''} ${action?.label ?? event.type}`))),
+      sheetHead(friend, friend?.name ?? 'Unknown', store.action(event.type)?.label ?? event.type),
       h('form', {
         class: 'stack',
         onSubmit: (e) => {
@@ -203,14 +196,14 @@ export function timeline(ctx, hangout, back) {
   return h('ol', { class: 'timeline' },
     [...hangout.events].sort((a, b) => b.at - a.at).map((e, i) => {
       const friend = store.friend(e.friendId);
-      const action = store.action(e.type);
+      const label = store.action(e.type)?.label ?? e.type;
+      const extra = e.type === 'arrived' ? ordinal(ranks.get(e.friendId)) : e.amount !== undefined ? money(e.amount, currency) : '';
       return h('li', { style: { '--i': Math.min(i, 8) } },
         h('button', { type: 'button', onClick: () => eventSheet(ctx, hangout.id, e.id, back) },
           h('time', null, fmtTime(e.at)),
-          avatar(friend, 'sm'),
-          h('span', { class: 'what' }, h('b', null, friend?.name ?? 'Unknown'), ` ${action?.emoji ?? ''} ${action?.label ?? e.type}`),
-          e.type === 'arrived' && h('span', { class: 'tag' }, ordinal(ranks.get(e.friendId))),
-          e.amount !== undefined && h('span', { class: 'tag' }, money(e.amount, currency)),
+          picture(friend, 'dot'),
+          h('span', { class: 'who' }, friend?.name ?? 'Unknown'),
+          h('span', { class: 'what' }, label, extra && h('b', null, extra)),
         ));
     }));
 }
@@ -218,11 +211,10 @@ export function timeline(ctx, hangout, back) {
 export function placeForm(ctx, hangout) {
   const places = [...new Set(ctx.store.state.hangouts.map((x) => x.place).filter(Boolean))].slice(-12);
   return h('div', { class: 'place' },
-    h('span', { 'aria-hidden': 'true' }, '📌'),
+    h('span', { 'aria-hidden': 'true' }, 'Spot'),
     h('input', {
       type: 'text',
-      class: 'bare',
-      placeholder: 'Add a place…',
+      placeholder: 'Where are you?',
       maxlength: 40,
       value: hangout.place,
       list: 'places',
@@ -243,11 +235,14 @@ export function hangoutSheet(ctx, hangoutId) {
     if (!hangout) return h('p', null, 'This hangout no longer exists.');
     const reopen = () => hangoutSheet(ctx, hangoutId);
     return [
-      h('header', { class: 'sheet-head' }, h('div', null, h('h2', null, fmtDay(hangout.day, { weekday: 'long', day: 'numeric', month: 'long' })), h('p', { class: 'muted' }, hangout.day.slice(0, 4)))),
+      sheetHead(null, fmtDay(hangout.day, { weekday: 'long', day: 'numeric', month: 'long' }), hangout.day.slice(0, 4)),
       placeForm(ctx, hangout),
       sectionTitle('Add for'),
-      h('div', { class: 'strip' }, store.activeFriends().map((f) => h('button', { type: 'button', class: 'mini', onClick: () => friendSheet(ctx, f.id, hangoutId, reopen) }, avatar(f, 'md'), h('span', null, f.name)))),
-      hangout.events.length ? [sectionTitle('Timeline'), timeline(ctx, hangout, reopen)] : h('p', { class: 'muted center' }, 'Nothing logged yet. Tap a friend above.'),
+      h('div', { class: 'strip' }, store.activeFriends().map((f) =>
+        h('button', { type: 'button', class: 'mini', onClick: () => friendSheet(ctx, f.id, hangoutId, reopen) }, picture(f, 'md'), h('span', null, f.name)))),
+      hangout.events.length
+        ? [sectionTitle('Timeline'), timeline(ctx, hangout, reopen)]
+        : h('p', { class: 'muted' }, 'Nothing logged yet. Tap a friend above.'),
       confirmButton('Delete hangout', () => {
         const undo = store.deleteHangout(hangoutId);
         closeSheet();

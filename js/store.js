@@ -5,18 +5,47 @@ export const KEY = 'rokapls:v1';
 export const DAY_START_HOUR = 6;
 
 export const BUILTIN_ACTIONS = [
-  { id: 'arrived', label: 'Arrived', emoji: '📍', unique: true, attends: true },
-  { id: 'left', label: 'Left', emoji: '👋', unique: true, attends: true },
-  { id: 'paid', label: 'Paid', emoji: '💸', unique: false, attends: true },
-  { id: 'idea', label: 'Their idea', emoji: '💡', unique: true, attends: false },
+  { id: 'arrived', label: 'Arrived', unique: true, attends: true },
+  { id: 'left', label: 'Left', unique: true, attends: true },
+  { id: 'paid', label: 'Paid', unique: false, attends: true },
+  { id: 'idea', label: 'Their idea', unique: true, attends: false },
 ];
 
 const STARTER_ACTIONS = [
-  { id: 'drove', label: 'Drove', emoji: '🚗', unique: true, attends: true, archived: false },
-  { id: 'bailed', label: 'Bailed', emoji: '🙈', unique: true, attends: false, archived: false },
+  { id: 'drove', label: 'Drove', unique: true, attends: true, archived: false },
+  { id: 'bailed', label: 'Bailed', unique: true, attends: false, archived: false },
 ];
 
-export const COLORS = ['#8b5cf6', '#ec4899', '#f59e0b', '#10b981', '#0ea5e9', '#ef4444', '#14b8a6', '#f97316', '#6366f1', '#84cc16'];
+function hslToHex(h, s, l) {
+  const channel = (n) => {
+    const k = (n + h / 30) % 12;
+    const value = l / 100 - (s / 100) * Math.min(l / 100, 1 - l / 100) * Math.max(-1, Math.min(k - 3, 9 - k, 1));
+    return Math.round(value * 255).toString(16).padStart(2, '0');
+  };
+  return `#${channel(0)}${channel(8)}${channel(4)}`;
+}
+
+function hueOf(hex) {
+  const [r, g, b] = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255);
+  const max = Math.max(r, g, b);
+  const d = max - Math.min(r, g, b);
+  if (!d) return 0;
+  const h = max === r ? ((g - b) / d) % 6 : max === g ? (b - r) / d + 2 : (r - g) / d + 4;
+  return (h * 60 + 360) % 360;
+}
+
+/** A random bright color (black text stays readable on it), apart from the ones in use and from the theme pink. */
+export function randomColor(taken = [], random = Math.random) {
+  const used = taken.map(hueOf);
+  let best = 0;
+  let bestGap = -1;
+  for (let i = 0; i < 16; i += 1) {
+    const hue = (350 + random() * 320) % 360; // skips 310–350, the theme pink
+    const gap = Math.min(360, ...used.map((u) => Math.min(Math.abs(u - hue), 360 - Math.abs(u - hue))));
+    if (gap > bestGap) [best, bestGap] = [hue, gap];
+  }
+  return hslToHex(best, 72 + random() * 20, 63 + random() * 8);
+}
 
 export function dayKey(ts) {
   const d = new Date(ts);
@@ -62,11 +91,10 @@ export function sanitize(data) {
     version: 1,
     friends: list(data.friends)
       .filter((f) => isId(f.id) && text(f.name, 30))
-      .map((f, i) => ({
+      .map((f) => ({
         id: f.id,
         name: text(f.name, 30),
-        emoji: text(f.emoji, 8),
-        color: /^#[0-9a-f]{6}$/i.test(f.color) ? f.color : COLORS[i % COLORS.length],
+        color: /^#[0-9a-f]{6}$/i.test(f.color) ? f.color : randomColor(),
         archived: f.archived === true,
       })),
     actions: (Array.isArray(data.actions) ? list(data.actions) : base.actions)
@@ -74,7 +102,6 @@ export function sanitize(data) {
       .map((a) => ({
         id: a.id,
         label: text(a.label, 24),
-        emoji: text(a.emoji, 8) || '⭐',
         unique: a.unique === true,
         attends: a.attends === true,
         archived: a.archived === true,
@@ -173,7 +200,7 @@ export function createStore(storage, now = () => Date.now()) {
     activeHangout,
     activeFriends: () => state.friends.filter((f) => !f.archived),
 
-    addFriend(name, emoji = '') {
+    addFriend(name) {
       const clean = name.trim().slice(0, 30);
       if (!clean) return null;
       const existing = state.friends.find((f) => f.name.toLowerCase() === clean.toLowerCase());
@@ -183,7 +210,7 @@ export function createStore(storage, now = () => Date.now()) {
         commit();
         return existing;
       }
-      const f = { id: uid(), name: clean, emoji, color: COLORS[state.friends.length % COLORS.length], archived: false };
+      const f = { id: uid(), name: clean, color: randomColor(state.friends.map((x) => x.color)), archived: false };
       state.friends.push(f);
       commit();
       return f;
@@ -193,7 +220,6 @@ export function createStore(storage, now = () => Date.now()) {
       const f = friend(id);
       if (!f) return;
       if (changes.name?.trim()) f.name = changes.name.trim().slice(0, 30);
-      if (changes.emoji !== undefined) f.emoji = changes.emoji.trim().slice(0, 8);
       if (changes.color) f.color = changes.color;
       commit();
     },
@@ -206,10 +232,10 @@ export function createStore(storage, now = () => Date.now()) {
       commit();
     },
 
-    addAction(label, emoji) {
+    addAction(label) {
       const clean = label.trim().slice(0, 24);
       if (!clean || actions().some((a) => !a.archived && a.label.toLowerCase() === clean.toLowerCase())) return null;
-      const a = { id: uid(), label: clean, emoji: emoji.trim().slice(0, 8) || '⭐', unique: false, attends: false, archived: false };
+      const a = { id: uid(), label: clean, unique: false, attends: false, archived: false };
       state.actions.push(a);
       commit();
       return a;

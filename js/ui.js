@@ -35,9 +35,9 @@ export const duration = (mins) => (mins < 60 ? `${mins}m` : `${Math.floor(mins /
 
 export const plural = (n, [one, many]) => `${n} ${n === 1 ? one : many}`;
 
-export function avatar(friend, size = 'md') {
-  return h('span', { class: `avatar ${size}`, style: { '--c': friend?.color ?? '#555' } },
-    friend?.emoji || (friend?.name ? [...friend.name][0].toUpperCase() : '?'));
+/** A friend's picture. A plain color for now; real images can replace this later. */
+export function picture(friend, size = 'md') {
+  return h('span', { class: `pic ${size}`, style: { '--c': friend?.color ?? '#444444' }, 'aria-hidden': 'true' });
 }
 
 /** 1-based position of each friend in the arrival order of a hangout. */
@@ -54,6 +54,10 @@ export function sectionTitle(title, extra) {
   return h('div', { class: 'section-title' }, h('h2', null, title), extra);
 }
 
-export function emptyState(emoji, title, text) {
-  return h('div', { class: 'empty' }, h('div', { class: 'empty-emoji' }, emoji), h('h3', null, title), h('p', null, text));
+export function pageTitle(title, note) {
+  return h('header', { class: 'page-title' }, h('h1', null, title), note && h('p', null, note));
+}
+
+export function emptyState(title, text) {
+  return h('div', { class: 'empty' }, h('h3', null, title), h('p', null, text));
 }

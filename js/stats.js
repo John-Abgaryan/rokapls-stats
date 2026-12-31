@@ -168,15 +168,15 @@ export function computeStats(state, year = null) {
 }
 
 const AWARDS = [
-  { key: 'attended', emoji: '🏆', title: 'Always There', unit: ['hangout', 'hangouts'], get: (p) => p.attended },
-  { key: 'firstIn', emoji: '🐦', title: 'Early Bird', unit: ['time first', 'times first'], get: (p) => p.firstIn },
-  { key: 'lastIn', emoji: '🐢', title: 'Fashionably Late', unit: ['time last', 'times last'], get: (p) => p.lastIn },
-  { key: 'ideas', emoji: '🧠', title: 'The Mastermind', unit: ['idea', 'ideas'], get: (p) => p.ideas },
-  { key: 'bank', emoji: '💳', title: 'The Bank', unit: ['payment', 'payments'], get: (p) => p.payments },
-  { key: 'lastOut', emoji: '🦉', title: 'Night Owl', unit: ['time last out', 'times last out'], get: (p) => p.lastOut },
-  { key: 'firstOut', emoji: '💨', title: 'Irish Goodbye', unit: ['early exit', 'early exits'], get: (p) => p.firstOut },
-  { key: 'drove', emoji: '🚗', title: 'The Driver', unit: ['ride', 'rides'], get: (p) => p.custom.drove ?? 0 },
-  { key: 'bailed', emoji: '🙈', title: 'The Flake', unit: ['bail', 'bails'], get: (p) => p.custom.bailed ?? 0 },
+  { key: 'attended', title: 'Always There', unit: ['hangout', 'hangouts'], get: (p) => p.attended },
+  { key: 'firstIn', title: 'Early Bird', unit: ['time first', 'times first'], get: (p) => p.firstIn },
+  { key: 'lastIn', title: 'Fashionably Late', unit: ['time last', 'times last'], get: (p) => p.lastIn },
+  { key: 'ideas', title: 'The Mastermind', unit: ['idea', 'ideas'], get: (p) => p.ideas },
+  { key: 'bank', title: 'The Bank', unit: ['payment', 'payments'], get: (p) => p.payments },
+  { key: 'lastOut', title: 'Night Owl', unit: ['time last out', 'times last out'], get: (p) => p.lastOut },
+  { key: 'firstOut', title: 'Irish Goodbye', unit: ['early exit', 'early exits'], get: (p) => p.firstOut },
+  { key: 'drove', title: 'The Driver', unit: ['ride', 'rides'], get: (p) => p.custom.drove ?? 0 },
+  { key: 'bailed', title: 'The Flake', unit: ['bail', 'bails'], get: (p) => p.custom.bailed ?? 0 },
 ];
 
 function awards(friends, hasAmounts) {
@@ -187,7 +187,6 @@ function awards(friends, hasAmounts) {
     if (!best) return [];
     return [{
       key: award.key,
-      emoji: award.emoji,
       title: award.title,
       unit: byMoney ? null : award.unit,
       value: best,

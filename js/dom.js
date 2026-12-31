@@ -137,24 +137,6 @@ export function confirmButton(label, onConfirm, cls = 'btn danger') {
   return button;
 }
 
-/** A few copies of an emoji fly out from a point. */
-export function burst(x, y, emoji, count = 9) {
-  if (reducedMotion()) return;
-  for (let i = 0; i < count; i += 1) {
-    const bit = h('span', { class: 'bit', style: { left: `${x}px`, top: `${y}px` } }, emoji);
-    document.body.append(bit);
-    const angle = (Math.PI * 2 * i) / count + Math.random() * 0.5;
-    const dist = 60 + Math.random() * 60;
-    bit.animate(
-      [
-        { transform: 'translate(-50%, -50%) scale(.4)', opacity: 1 },
-        { transform: `translate(calc(-50% + ${Math.cos(angle) * dist}px), calc(-50% + ${Math.sin(angle) * dist - 30}px)) scale(1.1) rotate(${Math.random() * 120 - 60}deg)`, opacity: 0 },
-      ],
-      { duration: 700 + Math.random() * 250, easing: 'cubic-bezier(.2,.8,.3,1)' },
-    ).onfinish = () => bit.remove();
-  }
-}
-
 export function countUp(el, to, format = (n) => String(Math.round(n)), duration = 900) {
   if (reducedMotion() || !to) {
     el.textContent = format(to);
