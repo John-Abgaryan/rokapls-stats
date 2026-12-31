@@ -16,6 +16,8 @@ const MAX_PHOTO_BYTES = 1.5e6;
 const MAX_THUMB_BYTES = 2e5;
 const ORIGINS = ['https://john-abgaryan.github.io'];
 const INDEX = 'index.json';
+const VOICES = 'voices.json';
+const MAX_VOICE_BYTES = 4e6; // two minutes, with room to spare
 const REPO = 'John-Abgaryan/rokapls-stats';
 // The stand-in's one-night code, and the night they sent, waiting for the admin.
 const STANDIN = 'standin.json';
@@ -181,6 +183,64 @@ async function standin(request, env, url, role) {
   return json({ error: 'Not found' }, 404);
 }
 
+async function readVoices(env) {
+  const object = await env.BUCKET.get(VOICES);
+  return object ? { etag: object.etag, notes: (await object.json()).notes } : { etag: null, notes: [] };
+}
+
+/** Rewrites the list of voice notes, retrying if it changed in between. */
+async function updateVoices(env, change) {
+  for (let attempt = 0; attempt < 5; attempt += 1) {
+    const { etag, notes } = await readVoices(env);
+    const saved = await env.BUCKET.put(VOICES, JSON.stringify({ notes: change(notes) }), {
+      onlyIf: etag ? { etagMatches: etag } : new Headers({ 'If-None-Match': '*' }),
+    });
+    if (saved) return;
+  }
+  throw new Error('The voice list kept changing');
+}
+
+// iPhones play sound in pieces and refuse a server that cannot send just a part.
+function audio(request, bytes, type) {
+  const headers = { 'Content-Type': type, 'Accept-Ranges': 'bytes', 'Cache-Control': 'private, max-age=86400', 'X-Content-Type-Options': 'nosniff' };
+  const range = /^bytes=(\d*)-(\d*)$/.exec(request.headers.get('Range') || '');
+  if (!range || (!range[1] && !range[2])) return new Response(bytes, { headers: { ...headers, 'Content-Length': String(bytes.length) } });
+  const start = range[1] ? Number(range[1]) : Math.max(0, bytes.length - Number(range[2]));
+  const end = range[1] && range[2] ? Math.min(Number(range[2]), bytes.length - 1) : bytes.length - 1;
+  if (start > end) return new Response(null, { status: 416, headers: { ...headers, 'Content-Range': `bytes */${bytes.length}` } });
+  return new Response(bytes.subarray(start, end + 1), { status: 206, headers: { ...headers, 'Content-Range': `bytes ${start}-${end}/${bytes.length}` } });
+}
+
+async function uploadVoice(request, env) {
+  if (Number(request.headers.get('Content-Length')) > MAX_VOICE_BYTES + 5000) return json({ error: 'Το φωνητικό είναι πολύ μεγάλο' }, 413);
+  const form = await request.formData();
+  const file = form.get('file');
+  const id = String(form.get('id'));
+  const day = String(form.get('day'));
+  if (!file || typeof file === 'string' || file.size > MAX_VOICE_BYTES || !/^[0-9a-f-]{36}$/.test(id) || !/^\d{4}-\d{2}-\d{2}$/.test(day)) {
+    return json({ error: 'Δεν είναι φωνητικό της εφαρμογής' }, 400);
+  }
+  const bytes = new Uint8Array(await file.arrayBuffer());
+  const mp4 = String.fromCharCode(...bytes.subarray(4, 8)) === 'ftyp';
+  const webm = bytes[0] === 0x1a && bytes[1] === 0x45 && bytes[2] === 0xdf && bytes[3] === 0xa3;
+  if (!mp4 && !webm) return json({ error: 'Δεν είναι φωνητικό της εφαρμογής' }, 400);
+  const { notes } = await readVoices(env);
+  if (notes.some((n) => n.id === id)) return json({ ok: true }); // sent twice after a lost reply
+  const { data } = await readIndex(env);
+  if (usedBytes(data.photos) + usedBytes(notes) + bytes.length > LIMIT_BYTES) return json({ error: 'Το gallery γέμισε' }, 507);
+  const note = {
+    id,
+    day,
+    at: Number(form.get('at')) || Date.now(),
+    seconds: Math.min(600, Math.max(1, Math.round(Number(form.get('seconds'))) || 1)),
+    type: mp4 ? 'audio/mp4' : 'audio/webm',
+    bytes: bytes.length,
+  };
+  await env.BUCKET.put(`voice/${id}`, bytes, { httpMetadata: { contentType: note.type } });
+  await updateVoices(env, (all) => [...all.filter((n) => n.id !== id), note]);
+  return json({ ok: true });
+}
+
 async function route(request, env, url) {
   const image = url.pathname.match(/^\/(full|thumb)\/([0-9a-f-]{36})$/);
   if (image && request.method === 'GET') {
@@ -188,6 +248,15 @@ async function route(request, env, url) {
     const object = await env.BUCKET.get(`${image[1]}/${image[2]}.jpg`);
     if (!object) return json({ error: 'Δεν υπάρχει η φωτογραφία' }, 404);
     return new Response(object.body, { headers: { 'Content-Type': 'image/jpeg', 'Cache-Control': 'private, max-age=86400', 'X-Content-Type-Options': 'nosniff' } });
+  }
+
+  const voice = url.pathname.match(/^\/voice\/([0-9a-f-]{36})$/);
+  if (voice && request.method === 'GET') {
+    if (!(await validTicket(env, url.searchParams.get('t')))) return json({ error: 'Ο σύνδεσμος έληξε' }, 401);
+    const note = (await readVoices(env)).notes.find((n) => n.id === voice[1]);
+    const object = note && (await env.BUCKET.get(`voice/${note.id}`));
+    if (!object) return json({ error: 'Δεν υπάρχει το φωνητικό' }, 404);
+    return audio(request, new Uint8Array(await object.arrayBuffer()), note.type);
   }
 
   const role = await roleOf(request, env);
@@ -200,6 +269,19 @@ async function route(request, env, url) {
   }
 
   if (url.pathname === '/standin' || url.pathname === '/standin/night') return standin(request, env, url, role);
+
+  if (url.pathname === '/voices' && request.method === 'GET') {
+    return json({ notes: (await readVoices(env)).notes, ticket: await makeTicket(env) });
+  }
+  const oneVoice = url.pathname.match(/^\/voices\/([0-9a-f-]{36})$/);
+  if ((url.pathname === '/voices' && request.method === 'POST') || (oneVoice && request.method === 'DELETE')) {
+    if (role !== 'admin') return json({ error: 'Μόνο ο admin γράφει φωνητικά' }, 403);
+    if (!(await isOwner(request, env))) return json({ error: 'Σύνδεσε πρώτα το GitHub key στο Gang' }, 403);
+    if (request.method === 'POST') return uploadVoice(request, env);
+    await updateVoices(env, (notes) => notes.filter((n) => n.id !== oneVoice[1]));
+    await env.BUCKET.delete(`voice/${oneVoice[1]}`);
+    return json({ ok: true });
+  }
 
   // The Wrapped song, uploaded with `wrangler r2 object put`. It stays out of the public repository.
   if (url.pathname === '/music' && request.method === 'GET') {

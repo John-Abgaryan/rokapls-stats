@@ -13,6 +13,7 @@ import { renderGallery } from './views/gallery.js';
 import { renderCalendar } from './views/calendar.js';
 import { createGallery } from './gallery-api.js';
 import { standinMode, checkInbox } from './standin.js';
+import { restoreVoices, syncVoices } from './voice.js';
 import { mountTabBar, mountBackground } from '../vendor/tabbar.js';
 
 /** The bottom bar, the same for everyone. */
@@ -190,6 +191,9 @@ function start({ role, key, token }) {
   if (admin) {
     // Publishing first: an empty phone takes the online stats before the crew is added.
     publisher.sync().then(loadCrew);
+    restoreVoices(ctx); // recordings still waiting for signal
+    window.addEventListener('online', () => syncVoices(ctx));
+    document.addEventListener('visibilitychange', () => document.visibilityState === 'visible' && syncVoices(ctx));
     const lookForNight = () => checkInbox(ctx).then(() => render(false));
     lookForNight();
     document.addEventListener('visibilitychange', () => document.visibilityState === 'visible' && lookForNight());

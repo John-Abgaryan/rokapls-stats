@@ -16,6 +16,18 @@ export function createGallery(token, { url = GALLERY_URL, fetch = (...args) => g
   return {
     list: () => call('/photos'),
     crew: () => call('/crew'),
+    voices: () => call('/voices'),
+    uploadVoice({ key, day, at, seconds, type, bytes }) {
+      const form = new FormData();
+      form.append('id', key);
+      form.append('day', day);
+      form.append('at', at);
+      form.append('seconds', seconds);
+      form.append('file', new Blob([bytes], { type }), 'note');
+      return call('/voices', { method: 'POST', body: form });
+    },
+    removeVoice: (id) => call(`/voices/${id}`, { method: 'DELETE' }),
+    voiceSrc: (id, ticket) => `${url}/voice/${id}?t=${ticket}`,
     standin: (code) => call('/standin', code ? { headers: { 'X-Standin-Code': code } } : {}),
     startStandin: (pass) => call('/standin', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(pass) }),
     endStandin: () => call('/standin', { method: 'DELETE' }),

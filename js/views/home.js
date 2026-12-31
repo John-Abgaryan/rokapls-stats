@@ -4,6 +4,7 @@ import { friendSheet, timeline, placeForm } from '../sheets.js';
 import { dayKey } from '../store.js';
 import { pictureFor } from '../people.js';
 import { inboxBanner } from '../standin.js';
+import { voiceSection } from '../voice.js';
 
 let settingUp = false;
 /** Used when the crew arrives by itself, so there is nothing left to set up. */
@@ -144,6 +145,7 @@ export function renderHome(ctx) {
         placeForm(ctx, hangout))
       : null,
     h('div', { class: 'grid' }, friends.map(tile)),
+    !standin && ctx.publisher.connected && voiceSection(ctx, dayKey(Date.now())),
     hangout?.events.length > 0 && [sectionTitle('Απόψε'), timeline(ctx, hangout)],
     standin && store.state.hangouts.some((x) => x.events.length) && h('button', { type: 'button', class: 'btn primary wide send-night', onClick: standin.send }, `Send to ${standin.adminName()}`),
   ];

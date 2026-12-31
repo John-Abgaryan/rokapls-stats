@@ -4,6 +4,7 @@ import { timeline, hangoutSheet } from '../sheets.js';
 import { computeStats, firstAndLast } from '../stats.js';
 import { dayKey } from '../store.js';
 import { monthGrid, shiftMonth, birthdaysOn, monthName } from '../month.js';
+import { voiceSection, voiceDays, loadVoices, watchVoices } from '../voice.js';
 import { library, loadPhotos, watchPhotos, photosOn, photoDay, photoGrid, pickPhotos, canChangePhotos } from '../photos.js';
 
 let shown = null; // the month on screen, "YYYY-MM"
@@ -44,6 +45,7 @@ function dayContent(ctx, day, reopen) {
       class: 'btn outline add-day',
       onClick: () => hangoutSheet(ctx, store.createHangout(day, '').id),
     }, 'Add a hangout on this day'),
+    voiceSection(ctx, day),
     (photos.length > 0 || canAdd) && sectionTitle('Φωτογραφίες'),
     photos.length > 0 && photoGrid(ctx, photos),
     canAdd && h('button', { type: 'button', class: 'btn primary', disabled: !!library.progress, onClick: () => pickPhotos(ctx, day) }, library.progress ? 'Uploading' : 'Add photos to this day'),
@@ -74,7 +76,8 @@ export function renderCalendar(ctx) {
       hangout.events.forEach((e) => set.add(e.friendId));
       came.set(hangout.day, set);
     }
-    const withPhotos = new Set((library.list?.photos ?? []).map(photoDay));
+    // The white dot: something was kept from that day, a photo or a voice note.
+    const withPhotos = new Set([...(library.list?.photos ?? []).map(photoDay), ...voiceDays()]);
 
     const cell = (day) => {
       if (!day) return h('span', null);
@@ -129,6 +132,8 @@ export function renderCalendar(ctx) {
 
   draw();
   watchPhotos(root, draw);
+  watchVoices(root, draw);
   loadPhotos(ctx);
+  loadVoices(ctx);
   return [root];
 }

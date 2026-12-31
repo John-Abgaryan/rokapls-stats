@@ -12,7 +12,7 @@ function fakeBucket() {
     files,
     async get(key) {
       const file = files.get(key);
-      return file ? { ...file, json: async () => JSON.parse(file.body) } : null;
+      return file ? { ...file, json: async () => JSON.parse(file.body), arrayBuffer: () => new Response(file.body).arrayBuffer() } : null;
     },
     async put(key, body, { onlyIf } = {}) {
       const old = files.get(key);
@@ -137,4 +137,29 @@ test('a stand-in can only hand a night to the admin, with that night’s code', 
   // an old code is dead
   await env.BUCKET.put('standin.json', JSON.stringify({ pass: { ...pass, code, expires: Date.now() - 1 }, night: null }));
   assert.equal((await friend.standin(code)).pass, null);
+});
+
+test('voice notes: only the owner records, everyone with a password listens, in pieces too', async () => {
+  const env = server();
+  const admin = client(env, 'admin');
+  const friend = client(env, 'view', null);
+  const bytes = new Uint8Array([0, 0, 0, 24, 0x66, 0x74, 0x79, 0x70, 1, 2, 3, 4]).buffer;
+  const note = { key: '11111111-1111-1111-1111-111111111111', day: '2026-12-31', at: 1000, seconds: 7, type: 'audio/mp4', bytes };
+  await assert.rejects(friend.uploadVoice(note), refused(403));
+  await assert.rejects(client(env, 'admin', 'someone-else').uploadVoice(note), refused(403));
+  await assert.rejects(admin.uploadVoice({ ...note, bytes: new Uint8Array([1, 2, 3, 4, 5, 6, 7, 8]).buffer }), refused(400));
+  await admin.uploadVoice(note);
+  await admin.uploadVoice(note); // a retry is not doubled
+  const { notes, ticket } = await friend.voices();
+  assert.deepEqual(notes.map((n) => [n.day, n.seconds, n.type]), [['2026-12-31', 7, 'audio/mp4']]);
+  const whole = await open(env, admin.voiceSrc(note.key, ticket));
+  assert.equal((await whole.arrayBuffer()).byteLength, 12);
+  const part = await worker.fetch(new Request(admin.voiceSrc(note.key, ticket), { headers: { Range: 'bytes=4-7' } }), env);
+  assert.equal(part.status, 206);
+  assert.equal(part.headers.get('Content-Range'), 'bytes 4-7/12');
+  assert.equal(await part.text(), 'ftyp');
+  assert.equal((await open(env, admin.voiceSrc(note.key, 'nonsense'))).status, 401);
+  await assert.rejects(friend.removeVoice(note.key), refused(403));
+  await admin.removeVoice(note.key);
+  assert.deepEqual((await friend.voices()).notes, []);
 });
