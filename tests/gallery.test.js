@@ -1,0 +1,91 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import worker, { LIMIT_BYTES } from '../worker/gallery.js';
+import { createGallery } from '../js/gallery-api.js';
+import { sealKey, openVault, rotateVault, galleryToken, toBase64 } from '../js/auth.js';
+
+/** The parts of an R2 bucket the Worker uses. */
+function fakeBucket() {
+  const files = new Map();
+  let version = 0;
+  return {
+    files,
+    async get(key) {
+      const file = files.get(key);
+      return file ? { ...file, json: async () => JSON.parse(file.body) } : null;
+    },
+    async put(key, body, { onlyIf } = {}) {
+      const old = files.get(key);
+      if (onlyIf instanceof Headers && old) return null;
+      if (onlyIf?.etagMatches && old?.etag !== onlyIf.etagMatches) return null;
+      files.set(key, { body, etag: `v${++version}` });
+      return { etag: `v${version}` };
+    },
+    async delete(keys) {
+      [keys].flat().forEach((k) => files.delete(k));
+    },
+  };
+}
+
+const server = () => ({ BUCKET: fakeBucket(), VIEW_TOKEN: 'view', ADMIN_TOKEN: 'admin', SIGNING_KEY: 'sign' });
+const client = (env, token) => createGallery(token, { url: 'https://gallery.test', fetch: (url, options) => worker.fetch(new Request(url, options), env) });
+const jpeg = (size = 100) => new Blob([new Uint8Array([0xff, 0xd8, 0xff]), new Uint8Array(size)], { type: 'image/jpeg' });
+const photo = () => ({ full: jpeg(1000), thumb: jpeg(), width: 1600, height: 1200 });
+const open = (env, url) => worker.fetch(new Request(url), env);
+const refused = (status) => (error) => error.status === status;
+
+test('admin uploads, friends can look but not change, strangers get nothing', async () => {
+  const env = server();
+  const admin = client(env, 'admin');
+  const friend = client(env, 'view');
+  await assert.rejects(client(env, 'guess').list(), refused(401));
+  await assert.rejects(client(env, '').upload(photo()), refused(401));
+  await assert.rejects(friend.upload(photo()), refused(403));
+
+  const { photo: first } = await admin.upload(photo());
+  const { photo: second } = await admin.upload(photo());
+  const list = await friend.list();
+  assert.deepEqual(list.photos.map((p) => p.id), [second.id, first.id]);
+  assert.equal(list.canEdit, false);
+  assert.equal(list.used, 2 * (1003 + 103));
+
+  const image = await open(env, friend.src('thumb', first.id, list.ticket));
+  assert.equal(image.status, 200);
+  assert.equal((await image.arrayBuffer()).byteLength, 103);
+  for (const ticket of ['', 'x.y', `${list.ticket}0`, `1.${list.ticket.split('.')[1]}`]) {
+    assert.equal((await open(env, friend.src('full', first.id, ticket))).status, 401, ticket);
+  }
+
+  await assert.rejects(friend.remove(first.id), refused(403));
+  await admin.remove(first.id);
+  assert.equal((await friend.list()).photos.length, 1);
+  assert.equal(env.BUCKET.files.has(`full/${first.id}.jpg`), false);
+});
+
+test('only small JPEGs are accepted and the gallery stops at its limit', async () => {
+  const env = server();
+  const admin = client(env, 'admin');
+  await assert.rejects(admin.upload({ ...photo(), full: new Blob(['<svg>']) }), refused(400));
+  await assert.rejects(admin.upload({ ...photo(), full: jpeg(1.6e6) }), refused(400));
+  await env.BUCKET.put('index.json', JSON.stringify({ photos: [{ id: 'x', bytes: LIMIT_BYTES }] }));
+  await assert.rejects(admin.upload(photo()), refused(507));
+  assert.equal([...env.BUCKET.files.keys()].join(), 'index.json');
+});
+
+test('only the real site may call the server from a browser', async () => {
+  const from = async (origin) => (await worker.fetch(new Request('https://gallery.test/photos', { headers: { Origin: origin } }), server())).headers.get('Access-Control-Allow-Origin');
+  assert.equal(await from('https://john-abgaryan.github.io'), 'https://john-abgaryan.github.io');
+  assert.equal(await from('https://evil.example'), null);
+});
+
+test('changing passwords keeps the stats key and needs the current admin password', async () => {
+  const key = new Uint8Array(32).fill(5);
+  const vault = { admin: await sealKey('old-admin', key), visitor: await sealKey('pals', key) };
+  assert.equal(await rotateVault(vault, 'pals', 'a new long password'), null);
+  const next = await rotateVault(vault, 'old-admin', 'a new long password');
+  assert.equal(await openVault('old-admin', next), null);
+  assert.deepEqual(await openVault('a new long password', next), { role: 'admin', key: toBase64(key) });
+  assert.equal((await openVault('pals', next)).role, 'visitor');
+  assert.equal(await galleryToken('pals'), await galleryToken('pals'));
+  assert.notEqual(await galleryToken('pals'), await galleryToken('pals2'));
+});

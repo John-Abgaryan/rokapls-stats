@@ -213,10 +213,10 @@ test('remember me decides whether the unlock survives a restart', () => {
   const local = memory();
   const session = memory();
   assert.equal(readSession(local, session), null);
-  saveSession(local, session, { role: 'visitor', key: 'k' }, false);
+  saveSession(local, session, { role: 'visitor', key: 'k', token: 't' }, false);
   assert.equal(readSession(local, session).role, 'visitor');
   assert.equal(readSession(local, memory()), null);
-  saveSession(local, session, { role: 'admin', key: 'k' }, true);
+  saveSession(local, session, { role: 'admin', key: 'k', token: 't' }, true);
   assert.equal(readSession(local, memory()).role, 'admin');
   clearSession(local, session);
   assert.equal(readSession(local, session), null);

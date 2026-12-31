@@ -14,11 +14,17 @@ Tracks friend-group hangouts: whose idea, who came first or last, who paid (euro
 - The key is a fine-grained token with Contents read/write on this repository only. It stays on the admin's phone.
 - The file is scrambled with a key that both passwords unlock. The passwords are short and this code is public, so treat that as privacy from snooping, not real security.
 
+## Gallery
+
+- Photos are shrunk on the phone (1600 px, camera details removed), then stored in a private Cloudflare R2 bucket.
+- `worker/gallery.js` is the only way in. Friends' password: look. Admin password: upload and delete.
+- Cost guard: uploads stop at 9 GB (R2 gives 10 GB free), and viewing stays within the free reads.
+- Deploy the server with `npm run deploy`. Change passwords with `node tools/set-passwords.mjs`, then commit and push.
+
 ## Development
 
-- No server. Plain HTML, CSS and JavaScript, hosted on GitHub Pages.
+- The site is plain HTML, CSS and JavaScript, hosted on GitHub Pages. Only the gallery needs a server.
 - The bottom bar is React Bits `GlassSurface` (`glass/`). After editing it, run `npm run build` and commit `vendor/`.
-- New passwords: `node tools/make-keys.mjs <visitor> <admin>`, then paste the result into `VAULT` in `js/auth.js` and publish again from the admin phone.
 - Tests: `npm test`
 - Publish the site: commit and push to `main`.
 - On iPhone, open the site in Safari, then Share → Add to Home Screen.

@@ -7,12 +7,15 @@ import { renderHome } from './views/home.js';
 import { renderHistory } from './views/history.js';
 import { renderStats } from './views/stats.js';
 import { renderCrew } from './views/crew.js';
+import { renderGallery } from './views/gallery.js';
+import { createGallery } from './gallery-api.js';
 import { mountTabBar } from '../vendor/tabbar.js';
 
 const HISTORY = { id: 'history', label: 'History', render: renderHistory };
 const STATS = { id: 'stats', label: 'Stats', render: renderStats };
-const ADMIN_TABS = [{ id: 'home', label: 'Tonight', render: renderHome }, HISTORY, STATS, { id: 'crew', label: 'Crew', render: renderCrew }];
-const VISITOR_TABS = [STATS, HISTORY];
+const GALLERY = { id: 'gallery', label: 'Gallery', render: renderGallery };
+const ADMIN_TABS = [{ id: 'home', label: 'Tonight', render: renderHome }, HISTORY, STATS, GALLERY, { id: 'crew', label: 'Crew', render: renderCrew }];
+const VISITOR_TABS = [STATS, HISTORY, GALLERY];
 
 /** The last published stats a visitor saw, for opening without internet. */
 const SHARED_CACHE = 'rokapls:shared';
@@ -27,7 +30,7 @@ function memoryStorage() {
   };
 }
 
-function start({ role, key }) {
+function start({ role, key, token }) {
   const admin = role === 'admin';
   const tabs = admin ? ADMIN_TABS : VISITOR_TABS;
   const main = document.getElementById('app');
@@ -42,6 +45,7 @@ function start({ role, key }) {
     store,
     admin,
     publisher,
+    gallery: createGallery(token),
     shared: 'loading', // visitors only: loading, ready, empty or error
     go(id) {
       const next = tabs.findIndex((t) => t.id === id);
@@ -70,7 +74,7 @@ function start({ role, key }) {
     main.replaceChildren(view);
   }
 
-  nav.classList.toggle('two', tabs.length === 2);
+  nav.style.maxWidth = `${Math.min(tabs.length * 104, 532)}px`;
   const bar = mountTabBar(nav, {
     tabs: tabs.map(({ id, label }) => ({ id, label })),
     backdrop: main,

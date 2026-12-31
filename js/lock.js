@@ -1,5 +1,5 @@
 import { h } from './dom.js';
-import { openVault, readSession, saveSession } from './auth.js';
+import { openVault, galleryToken, readSession, saveSession } from './auth.js';
 
 /** Resolves with { role, key } once the app may be shown. */
 export function requireUnlock() {
@@ -35,7 +35,8 @@ export function requireUnlock() {
         if (enter.disabled) return;
         enter.disabled = true; // checking takes a moment on purpose
         error.textContent = '';
-        const session = await openVault(input.value);
+        const opened = await openVault(input.value);
+        const session = opened && { ...opened, token: await galleryToken(input.value) };
         enter.disabled = false;
         if (session) {
           saveSession(localStorage, sessionStorage, session, remember);

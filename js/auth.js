@@ -54,6 +54,21 @@ export async function openVault(password, vault = VAULT) {
   return null;
 }
 
+/** What the gallery server checks. Unlike VAULT, nothing derived this way is public. */
+export async function galleryToken(password) {
+  const base = await crypto.subtle.importKey('raw', new TextEncoder().encode(password), 'PBKDF2', false, ['deriveBits']);
+  const salt = new TextEncoder().encode('rokapls:gallery:v1');
+  return toBase64(new Uint8Array(await crypto.subtle.deriveBits({ name: 'PBKDF2', salt, iterations: ITERATIONS, hash: 'SHA-256' }, base, 256)));
+}
+
+/** A vault for new passwords with the same data key, so published stats stay readable. */
+export async function rotateVault(vault, currentAdmin, newAdmin, newVisitor = null) {
+  const opened = await openVault(currentAdmin, vault);
+  if (opened?.role !== 'admin') return null;
+  const key = fromBase64(opened.key);
+  return { admin: await sealKey(newAdmin, key), visitor: newVisitor ? await sealKey(newVisitor, key) : vault.visitor };
+}
+
 const dataKey = (key) => crypto.subtle.importKey('raw', fromBase64(key), 'AES-GCM', false, ['encrypt', 'decrypt']);
 
 export async function seal(text, key) {
@@ -74,7 +89,7 @@ export function readSession(local, session) {
   for (const storage of [session, local]) {
     try {
       const value = JSON.parse(storage.getItem(SESSION_KEY));
-      if ((value?.role === 'admin' || value?.role === 'visitor') && typeof value.key === 'string') return value;
+      if ((value?.role === 'admin' || value?.role === 'visitor') && typeof value.key === 'string' && typeof value.token === 'string') return value;
     } catch {
       // Ignore unreadable values and ask for the password again.
     }

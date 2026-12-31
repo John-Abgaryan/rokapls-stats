@@ -1,0 +1,10 @@
+# The gallery API. Deploy with: npx wrangler deploy
+name = "rokapls-gallery"
+main = "worker/gallery.js"
+compatibility_date = "2026-04-01"
+workers_dev = true
+preview_urls = false
+
+[[r2_buckets]]
+binding = "BUCKET"
+bucket_name = "rokapls-gallery"
