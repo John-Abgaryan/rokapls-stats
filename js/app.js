@@ -49,7 +49,6 @@ function start({ role, key, token }) {
   const publisher = admin ? createPublisher({ store, key, storage: window.localStorage }) : null;
   const bars = [];
   let page = pages[0];
-  let direction = null;
 
   const ctx = {
     store,
@@ -60,7 +59,6 @@ function start({ role, key, token }) {
     go(id) {
       const next = pages.find((p) => p.id === id);
       if (next === page) return window.scrollTo({ top: 0, behavior: 'smooth' });
-      direction = pages.indexOf(next) > pages.indexOf(page) ? 'right' : 'left';
       page = next;
       render(true);
       highlight();
@@ -79,7 +77,7 @@ function start({ role, key, token }) {
   };
 
   function render(animate = false) {
-    const view = h('div', { class: `view${animate ? ' enter' : ''}`, 'data-dir': animate && direction },
+    const view = h('div', { class: `view${animate ? ' enter' : ''}` },
       page.render(ctx),
       !admin && h('button', { type: 'button', class: 'link logout', onClick: () => ctx.lock() }, 'Log out'));
     main.replaceChildren(view);
