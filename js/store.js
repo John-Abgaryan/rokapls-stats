@@ -331,11 +331,17 @@ export function createStore(storage, now = () => Date.now()) {
       };
     },
 
-    /** Adds a night logged on a stand-in's phone. Anything already here is not doubled. */
+    /**
+     * Adds a night logged on a stand-in's phone and returns the hangout it went into, or null if
+     * nothing in it could be used. Anything already here is not doubled.
+     */
     mergeNight(night) {
       const events = night.events.filter((e) => friend(e.friendId));
-      if (!events.length) return false;
-      let h = hangout(night.id) ?? state.hangouts.find((x) => x.day === night.day);
+      if (!events.length) return null;
+      // It joins a hangout only if that one was still going when the stand-in started. One that
+      // had already ended is a different outing, even on the same day.
+      const began = Math.min(...events.map((e) => e.at));
+      let h = hangout(night.id) ?? state.hangouts.find((x) => x.day === night.day && (!x.endedAt || x.endedAt >= began));
       if (!h) {
         h = { ...night, events: [], endedAt: night.endedAt ?? (night.day === dayKey(now()) ? null : now()) };
         state.hangouts.push(h);
@@ -346,7 +352,7 @@ export function createStore(storage, now = () => Date.now()) {
       }
       h.places = cleanPlaces([...h.places, ...night.places.map((name) => addPlace(name))]).slice(0, 8); // saved spelling
       commit();
-      return true;
+      return h;
     },
     createHangout(day, places = []) {
       // A hangout added for another day is history, not "live".

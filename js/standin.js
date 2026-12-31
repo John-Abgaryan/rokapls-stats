@@ -5,7 +5,7 @@ import { h, openSheet, closeSheet, toast, confirmButton } from './dom.js';
 import { picture, fmtDay, fmtTime, sectionTitle } from './ui.js';
 import { createStore, sanitize, dayKey } from './store.js';
 import { personFor } from './people.js';
-import { timeline } from './sheets.js';
+import { timeline, hangoutSheet } from './sheets.js';
 
 /** The code stops working at noon after the night, so there is time to send it in the morning. */
 export function standinExpiry(now = Date.now()) {
@@ -48,9 +48,21 @@ function reviewSheet(ctx) {
       closeSheet();
       toast(message);
       ctx.refresh();
+      return true;
     } catch (error) {
       toast(error.status ? error.message : 'No connection');
+      return false;
     }
+  };
+  const accept = async () => {
+    let added = [];
+    const done = await finish(async () => {
+      added = nights.map((night) => ctx.store.mergeNight(night)).filter(Boolean);
+      // Keep it on the server rather than lose it.
+      if (!added.length) throw Object.assign(new Error('Nobody in it is in your crew, so it was not added'), { status: 400 });
+      await ctx.gallery.endStandin();
+    }, 'Added to your stats');
+    if (done) hangoutSheet(ctx, added.at(-1).id); // show where it went
   };
   openSheet(() => [
     h('header', { class: 'sheet-head' }, h('div', null, h('h2', null, `${name}’s night`))),
@@ -61,10 +73,7 @@ function reviewSheet(ctx) {
     h('button', {
       type: 'button',
       class: 'btn primary accept-night',
-      onClick: () => finish(async () => {
-        nights.forEach((night) => ctx.store.mergeNight(night));
-        await ctx.gallery.endStandin();
-      }, 'Added to your stats'),
+      onClick: accept,
     }, 'Accept'),
     confirmButton('Discard', () => finish(() => ctx.gallery.discardNight(), 'Discarded')),
   ]);

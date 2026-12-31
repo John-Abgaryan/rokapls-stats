@@ -63,9 +63,24 @@ test('a stand-in’s night is added without doubling anything', () => {
   const night = { id: 'theirs', day: '2026-12-07', places: ['latina'], createdAt: 1, endedAt: null, events: [
     event('e1', ani.id, 'arrived', 2000), event('e2', ani.id, 'paid', 3000, { amount: 5 }), event('e3', 'nobody', 'arrived', 1),
   ] };
-  assert.equal(store.mergeNight(night), true);
-  assert.equal(store.mergeNight(night), true);
+  assert.equal(store.mergeNight(night).id, mine.id);
+  assert.equal(store.mergeNight(night).id, mine.id);
   assert.equal(store.state.hangouts.length, 1);
   assert.deepEqual(store.state.hangouts[0].events.map((e) => e.type), ['arrived', 'paid']);
   assert.deepEqual(store.state.hangouts[0].places, ['Peponi', 'Latina']);
+});
+
+test('a stand-in’s night stays separate from a hangout that had already ended', () => {
+  let clock = timeOnDay('2026-12-07', '13:00');
+  const store = createStore(memory(), () => clock);
+  const ani = store.addFriend('Ani');
+  const lunch = store.createHangout('2026-12-07');
+  store.logEvent({ friendId: ani.id, type: 'arrived', hangoutId: lunch.id, at: clock });
+  clock = timeOnDay('2026-12-07', '15:00');
+  store.endHangout(lunch.id);
+  const at = timeOnDay('2026-12-07', '22:00');
+  const added = store.mergeNight({ id: 'theirs', day: '2026-12-07', places: [], createdAt: at, endedAt: null, events: [{ id: 'e1', friendId: ani.id, type: 'arrived', at }] });
+  assert.notEqual(added.id, lunch.id);
+  assert.equal(store.state.hangouts.length, 2);
+  assert.equal(store.state.hangouts[0].events.length, 1);
 });
