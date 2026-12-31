@@ -13,7 +13,7 @@ export function renderGallery(ctx) {
       pageTitle('Gallery', count === undefined ? null : plural(count, ['photo', 'photos'])),
       ctx.admin && !ctx.publisher.connected && h('div', { class: 'stack' },
         h('p', { class: 'muted' }, 'To add or delete photos, connect your GitHub key first.'),
-        h('button', { type: 'button', class: 'btn outline', onClick: () => ctx.go('crew') }, 'Go to Crew')),
+        h('button', { type: 'button', class: 'btn outline', onClick: () => ctx.go('crew') }, 'Go to Gang')),
       canChangePhotos(ctx) && h('div', { class: 'stack' },
         h('button', { type: 'button', class: 'btn primary add-photos', disabled: !!progress, onClick: () => pickPhotos(ctx) }, progress ? 'Uploading' : 'Add photos'),
         progress && h('p', { class: 'progress' }, progress),

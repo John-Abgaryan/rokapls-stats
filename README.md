@@ -10,14 +10,19 @@ Tracks friend-group hangouts: whose idea, who came first or last, who paid (euro
 ## How sharing works
 
 - The admin's phone keeps the log in its browser storage.
-- After connecting a GitHub key once (Crew → Share with visitors), each change is published to `stats.bin` on the `data` branch. Visitors read that file.
+- After connecting a GitHub key once (Gang → Share with visitors), each change is published to `stats.bin` on the `data` branch. Visitors read that file.
 - The key is a fine-grained token with Contents read/write on this repository only. It stays on the admin's phone.
 - The file is scrambled with a key that both passwords unlock. The passwords are short and this code is public, so treat that as privacy from snooping, not real security.
 
 ## Calendar
 
-Tap a day for its hangouts, timeline and photos. Birthdays are set per friend in Crew. Photos are filed
+Tap a day for its hangouts, timeline and photos. Birthdays are set per friend in Gang. Photos are filed
 under the day the camera says they were taken, or the day you add them from in the calendar.
+
+## Crew pictures
+
+Put one picture per person in the project folder, named after them (`Alex.jpg`), then run
+`node tools/upload-crew.mjs --admin Johnny`. They go to the private gallery server, not to this repository.
 
 ## Gallery
 

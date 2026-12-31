@@ -2,8 +2,11 @@ import { h, toast } from '../dom.js';
 import { picture, fmtDay, fmtTime, arrivalRanks, sectionTitle } from '../ui.js';
 import { friendSheet, timeline, placeForm } from '../sheets.js';
 import { dayKey } from '../store.js';
+import { pictureFor } from '../people.js';
 
 let settingUp = false;
+/** Used when the crew arrives by itself, so there is nothing left to set up. */
+export const endSetup = () => (settingUp = false);
 
 const isIOS = () => /iPad|iPhone|iPod/.test(navigator.userAgent);
 const isInstalled = () => navigator.standalone === true || matchMedia('(display-mode: standalone)').matches;
@@ -35,7 +38,7 @@ function banners(ctx) {
   const { store } = ctx;
   const out = [];
   if (store.loadFailed) {
-    out.push(h('div', { class: 'banner' }, h('p', null, h('b', null, 'Saved data could not be read. '), 'A copy was kept. Restore a backup from the Crew tab.')));
+    out.push(h('div', { class: 'banner' }, h('p', null, h('b', null, 'Saved data could not be read. '), 'A copy was kept. Restore a backup from the Gang tab.')));
   }
   if (isIOS() && !isInstalled() && !sessionStorage.getItem('hint-off')) {
     out.push(h('div', { class: 'banner' },
@@ -50,7 +53,7 @@ function banners(ctx) {
   }
   if (['conflict', 'denied'].includes(ctx.publisher.state)) {
     out.push(h('button', { type: 'button', class: 'banner', onClick: () => ctx.go('crew') },
-      h('p', null, h('b', null, 'Visitors are not getting updates. '), 'Open Crew to fix it.'),
+      h('p', null, h('b', null, 'Visitors are not getting updates. '), 'Open Gang to fix it.'),
       h('span', null, '›')));
   }
   const last = store.state.settings.lastBackupAt ?? 0;
@@ -108,7 +111,8 @@ export function renderHome(ctx) {
       'data-friend': f.id,
       onClick: () => friendSheet(ctx, f.id),
     },
-      h('span', { class: 'frame' },
+      h('span', { class: `frame${pictureFor(f) ? ' photo' : ''}` },
+        pictureFor(f) && h('img', { src: pictureFor(f), alt: '' }),
         tags.length > 0 && h('span', { class: 'tags' }, tags.slice(0, 3).map((t) => h('span', null, t))),
         left && h('span', { class: 'stamp' }, `Left ${fmtTime(left.at)}`),
         !left && arrived && [h('span', { class: 'order' }, ranks.get(f.id)), h('span', { class: 'at' }, fmtTime(arrived.at))]),

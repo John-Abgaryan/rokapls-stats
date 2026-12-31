@@ -1,2 +1,8 @@
 node_modules/
 .wrangler/
+# pictures of friends dropped in the project folder stay off the public repository
+/*.jpg
+/*.jpeg
+/*.png
+/*.webp
+/*.heic

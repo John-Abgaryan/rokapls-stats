@@ -2,6 +2,7 @@ import { h, openSheet, closeSheet, toast, confirmButton } from '../dom.js';
 import { picture, pageTitle, sectionTitle, fmtTime } from '../ui.js';
 import { dayKey, randomColor } from '../store.js';
 import { addFriendForm } from './home.js';
+import { personFor } from '../people.js';
 
 /** Opens GitHub's key form with the name, expiry and permission already filled in. */
 const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
@@ -170,10 +171,10 @@ export function renderCrew(ctx) {
   });
 
   return [
-    pageTitle('Crew'),
+    pageTitle('Gang'),
     addFriendForm(ctx),
     h('div', { class: 'list' }, store.activeFriends().length
-      ? store.activeFriends().map((f) => h('button', { type: 'button', class: 'item', onClick: () => editFriend(ctx, f.id) }, picture(f, 'sm'), h('b', null, f.name), h('span', null, 'Edit')))
+      ? store.activeFriends().map((f) => h('button', { type: 'button', class: 'item', onClick: () => editFriend(ctx, f.id) }, picture(f, 'sm'), h('b', null, f.name), personFor(f)?.admin && h('em', { class: 'admin-tag' }, 'Admin'), h('span', null, 'Edit')))
       : h('p', { class: 'muted' }, 'No friends yet.')),
 
     h('section', null,

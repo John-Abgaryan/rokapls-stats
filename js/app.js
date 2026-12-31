@@ -3,7 +3,8 @@ import { h, toast } from './dom.js';
 import { requireUnlock } from './lock.js';
 import { clearSession } from './auth.js';
 import { createPublisher, loadShared } from './sync.js';
-import { renderHome } from './views/home.js';
+import { renderHome, endSetup } from './views/home.js';
+import { setPeople, forgetPeople, importPeople } from './people.js';
 import { renderHistory } from './views/history.js';
 import { renderStats } from './views/stats.js';
 import { renderCrew } from './views/crew.js';
@@ -22,7 +23,7 @@ const PAGES = [
 /** The extra bar above it, for the admin only. */
 const ADMIN_PAGES = [
   { id: 'home', label: 'Tonight', render: renderHome },
-  { id: 'crew', label: 'Crew', render: renderCrew },
+  { id: 'crew', label: 'Gang', render: renderCrew },
 ];
 
 /** The last published stats a visitor saw, for opening without internet. */
@@ -68,6 +69,7 @@ function start({ role, key, token }) {
     lock() {
       clearSession(localStorage, sessionStorage);
       localStorage.removeItem(SHARED_CACHE);
+      forgetPeople();
       location.reload();
     },
     flash(friendId) {
@@ -109,7 +111,7 @@ function start({ role, key, token }) {
       if (state === 'live') warned = null;
       if ((state === 'conflict' || state === 'denied') && warned !== state) {
         warned = state;
-        toast('Visitors are not getting updates. See Crew.');
+        toast('Visitors are not getting updates. See Gang.');
       }
     });
     store.onChange(() => publisher.schedule());
@@ -146,8 +148,19 @@ function start({ role, key, token }) {
   render(true);
   highlight();
 
+  async function loadCrew() {
+    try {
+      setPeople((await ctx.gallery.crew()).people);
+    } catch {
+      // Offline: the pictures saved on this device stay.
+    }
+    if (admin && importPeople(store)) endSetup();
+    render(false);
+  }
+
   if (admin) {
-    publisher.sync();
+    // Publishing first: an empty phone takes the online stats before the crew is added.
+    publisher.sync().then(loadCrew);
     navigator.storage?.persist?.().catch(() => {});
   } else {
     const cached = localStorage.getItem(SHARED_CACHE);
@@ -157,6 +170,7 @@ function start({ role, key, token }) {
       localStorage.removeItem(SHARED_CACHE);
     }
     pull();
+    loadCrew();
     document.addEventListener('visibilitychange', () => document.visibilityState === 'visible' && pull());
   }
 }

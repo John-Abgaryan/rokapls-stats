@@ -1,6 +1,7 @@
 import { h, openSheet, countUp } from '../dom.js';
 import { picture, money, duration, plural, noData, pageTitle, sectionTitle, WEEKDAYS } from '../ui.js';
 import { computeStats, yearsWithData } from '../stats.js';
+import { personFor } from '../people.js';
 import { openWrapped } from './wrapped.js';
 
 let year; // undefined = not chosen yet, null = all time
@@ -20,7 +21,7 @@ function friendStats(ctx, p, stats) {
     const custom = Object.entries(p.custom).map(([id, n]) => cell(String(n), ctx.store.action(id)?.label ?? 'Other'));
     const titles = stats.awards.filter((a) => a.ids.includes(p.id)).map((a) => a.title);
     return [
-      h('header', { class: 'sheet-head' }, picture(p, 'lg'), h('div', null, h('h2', null, p.name), h('p', null, `Showed up to ${Math.round(p.rate * 100)}% of hangouts`))),
+      h('header', { class: 'sheet-head' }, picture(p, 'lg'), h('div', null, h('h2', null, p.name), h('p', null, `${personFor(p)?.admin ? 'Admin. ' : ''}Showed up to ${Math.round(p.rate * 100)}% of hangouts`))),
       titles.length > 0 && h('p', { class: 'titles' }, titles.join(' / ')),
       h('div', { class: 'numbers small-numbers' },
         cell(String(p.attended), 'Hangouts'),

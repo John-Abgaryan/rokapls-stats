@@ -130,6 +130,12 @@ async function route(request, env, url) {
   const role = await roleOf(request, env);
   if (!role) return json({ error: 'Wrong password' }, 401);
 
+  // The crew's names and pictures, put there by tools/upload-crew.mjs.
+  if (url.pathname === '/crew' && request.method === 'GET') {
+    const object = await env.BUCKET.get('crew.json');
+    return object ? new Response(object.body, { headers: { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' } }) : json({ people: [] });
+  }
+
   if (url.pathname === '/photos' && request.method === 'GET') {
     const { data } = await readIndex(env);
     return json({ photos: data.photos, used: usedBytes(data.photos), limit: LIMIT_BYTES, canEdit: role === 'admin', ticket: await makeTicket(env) });
@@ -139,7 +145,7 @@ async function route(request, env, url) {
   const writing = (url.pathname === '/photos' && request.method === 'POST') || (one && request.method === 'DELETE');
   if (!writing) return json({ error: 'Not found' }, 404);
   if (role !== 'admin') return json({ error: 'Only the admin can change the gallery' }, 403);
-  if (!(await isOwner(request, env))) return json({ error: 'Connect your GitHub key in Crew first' }, 403);
+  if (!(await isOwner(request, env))) return json({ error: 'Connect your GitHub key in Gang first' }, 403);
   if (request.method === 'POST') return upload(request, env);
 
   await updateIndex(env, (photos) => photos.filter((p) => p.id !== one[1]));

@@ -1,6 +1,7 @@
 // Small shared UI pieces and formatting.
 
 import { h } from './dom.js';
+import { pictureFor } from './people.js';
 
 export const fmtTime = (ts) => new Date(ts).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' });
 
@@ -37,9 +38,10 @@ export const duration = (mins) => (mins < 60 ? `${mins}m` : `${Math.floor(mins /
 
 export const plural = (n, [one, many]) => `${n} ${n === 1 ? one : many}`;
 
-/** A friend's picture. A plain color for now; real images can replace this later. */
+/** A friend's picture, or their color if there is none. Tiny dots are always the color. */
 export function picture(friend, size = 'md') {
-  return h('span', { class: `pic ${size}`, style: { '--c': friend?.color ?? '#444444' }, 'aria-hidden': 'true' });
+  const src = size === 'dot' ? null : pictureFor(friend);
+  return h('span', { class: `pic ${size}`, style: { '--c': friend?.color ?? '#444444' }, 'aria-hidden': 'true' }, src && h('img', { src, alt: '' }));
 }
 
 /** 1-based position of each friend in the arrival order of a hangout. */

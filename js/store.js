@@ -98,6 +98,7 @@ export function sanitize(data) {
         color: /^#[0-9a-f]{6}$/i.test(f.color) ? f.color : randomColor(),
         archived: f.archived === true,
         ...(isBirthday(f.birthday) ? { birthday: f.birthday } : {}),
+        ...(isId(f.avatar) ? { avatar: f.avatar } : {}),
       })),
     actions: (Array.isArray(data.actions) ? list(data.actions) : base.actions)
       .filter((a) => isId(a.id) && text(a.label, 24) && !BUILTIN_ACTIONS.some((b) => b.id === a.id))
@@ -226,6 +227,7 @@ export function createStore(storage, now = () => Date.now()) {
       if (!f) return;
       if (changes.name?.trim()) f.name = changes.name.trim().slice(0, 30);
       if (changes.color) f.color = changes.color;
+      if (isId(changes.avatar)) f.avatar = changes.avatar;
       if (isBirthday(changes.birthday)) f.birthday = changes.birthday;
       else if (changes.birthday === '') delete f.birthday;
       commit();

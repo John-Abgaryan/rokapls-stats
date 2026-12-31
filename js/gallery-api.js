@@ -15,6 +15,7 @@ export function createGallery(token, { url = GALLERY_URL, fetch = (...args) => g
   }
   return {
     list: () => call('/photos'),
+    crew: () => call('/crew'),
     upload({ full, thumb, width, height, day }) {
       const form = new FormData();
       form.append('full', full, 'full.jpg');
