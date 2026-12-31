@@ -1,25 +1,22 @@
-// The animated background: React Bits Heatwave. Built into vendor/ with `npm run build`.
+// The animated background: React Bits PixelSnow. Built into vendor/ with `npm run build`.
 import { createRoot } from 'react-dom/client';
-import Heatwave from './Heatwave.jsx';
+import PixelSnow from './PixelSnow.jsx';
 
 export function mountBackground(element) {
   createRoot(element).render(
-    <Heatwave
-      colors={['#ae3973', '#b093a2']}
-      source="bottom"
-      spacing={1}
-      spread={1.1}
-      heat={1}
+    <PixelSnow
+      color="#ffffff"
+      variant="snowflake"
+      density={0.5}
       speed={1}
+      wind={0.25}
+      flakeSize={1}
+      pixelSize={3}
+      glow={0.8}
       mouseInteraction={false}
-      clickWave={false}
-      intro={false}
-      grain={0}
-      // Kept cheap for phones: drawn tiny (the upscaling is the blur) and only 20 times a second.
-      dpr={0.15}
-      fps={20}
-      tilt={1}
-      fill={0.25}
+      // Kept cheap for phones: one canvas pixel per snow pixel (CSS scales it up) and 30 frames a second.
+      dpr={1 / 3}
+      fps={30}
     />,
   );
 }

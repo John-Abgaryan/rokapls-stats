@@ -11,5 +11,5 @@ await build({
   target: 'safari15',
   define: { 'process.env.NODE_ENV': '"production"' },
   legalComments: 'eof',
-  banner: { js: '/* Includes GlassSurface and Heatwave from React Bits (MIT + Commons Clause), see glass/LICENSE-react-bits.md */' },
+  banner: { js: '/* Includes GlassSurface and PixelSnow from React Bits (MIT + Commons Clause), see glass/LICENSE-react-bits.md */' },
 });

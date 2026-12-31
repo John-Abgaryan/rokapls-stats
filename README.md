@@ -35,7 +35,7 @@ Put a picture in the project folder, named after the person (`Alex.jpg`), then r
 
 - The site is plain HTML, CSS and JavaScript, hosted on GitHub Pages. Only the gallery needs a server.
 - The bottom bar is React Bits `GlassSurface` (`glass/`). After editing it, run `npm run build` and commit `vendor/`.
-- The animated background is React Bits `Heatwave` (`background/`), with its settings in `background/mount.jsx`. It is built the same way.
+- The animated background is React Bits `PixelSnow` (`background/`), with its settings in `background/mount.jsx`. It is built the same way.
 - Tests: `npm test`
 - Publish the site: commit and push to `main`.
 - On iPhone, open the site in Safari, then Share → Add to Home Screen.

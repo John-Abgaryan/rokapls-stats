@@ -47,8 +47,9 @@ body {
 }
 body.sheet-open { overflow: hidden; }
 #background { position: fixed; z-index: -1; top: 0; left: 0; right: 0; height: 100vh; height: 100lvh; pointer-events: none; }
-/* Dims the animation so text stays readable. It is drawn tiny, so it is already soft. */
-#background::after { content: ''; position: absolute; inset: 0; background: rgb(0 0 0 / .6); }
+/* Snow is drawn one canvas pixel per snow pixel, so scale it up without smoothing. The dim keeps text readable. */
+#background canvas { image-rendering: pixelated; }
+#background::after { content: ''; position: absolute; inset: 0; background: rgb(0 0 0 / .35); }
 
 button, input { font: inherit; color: inherit; }
 button { background: none; border: 0; cursor: pointer; touch-action: manipulation; -webkit-user-select: none; user-select: none; }
