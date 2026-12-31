@@ -22,15 +22,15 @@
 
 :root {
   color-scheme: dark;
-  --bg: #353037;
+  --bg: #31262d;
   /* Background snow: how soft and how bright (0 to 1). */
-  --snow-blur: 1px;
+  --snow-blur: 14px;
   --snow-strength: .65;
   --panel: #110e10;
   --line: rgb(255 255 255 / .8);
   --text: #f8f4f6;
   --muted: #b9b0b5;
-  --pink: #e04e62;
+  --pink: #e9bcc2;
   --display: 'Roka Condensed', 'Arial Narrow', sans-serif;
   --body: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
   --ease: cubic-bezier(.2, .8, .2, 1);
@@ -108,7 +108,7 @@ h1, h2, h3 { font-family: var(--display); font-weight: 900; text-transform: uppe
 .btn:active { transform: scale(.97); }
 .btn.primary { background: var(--pink); color: #000; }
 .btn.outline, .btn.ghost { background: var(--text); color: #000; }
-.btn.danger { background: var(--text); color: var(--pink); width: 100%; }
+.btn.danger { background: var(--text); color: #000; width: 100%; }
 .btn.armed, .btn.danger.armed { background: var(--pink); color: #000; }
 .btn.wide { width: 100%; }
 .link { color: var(--muted); font-size: 13px; text-decoration: underline; text-underline-offset: 3px; min-height: 40px; }

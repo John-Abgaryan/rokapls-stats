@@ -36,7 +36,7 @@ function Bar({ tabs, active, lens, compact, backdrop, onSelect }) {
       className={active < 0 ? 'idle' : ''}
       backdrop={backdrop}
       adaptive={false}
-      tint={compact ? '#e04e62' : 'auto'}
+      tint={compact ? '#e9bcc2' : 'auto'}
       tintOpacity={compact ? 0.24 : 0.55}
       frost={9}
       refraction={1.25}
