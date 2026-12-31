@@ -1,8 +1,9 @@
 import { h, openSheet, toast } from '../dom.js';
-import { picture, fmtDay, noData, pageTitle, sectionTitle, plural } from '../ui.js';
+import { picture, fmtDay, noData, pageTitle, sectionTitle, plural, icon } from '../ui.js';
 import { hangoutSheet, spotTags } from '../sheets.js';
 import { tagInput } from '../tag-input.js';
-import { searchHangouts } from '../search.js';
+import { searchHangouts, plain } from '../search.js';
+import { voiceDays, loadVoices, watchVoices } from '../voice.js';
 import { firstAndLast } from '../stats.js';
 import { dayKey } from '../store.js';
 import { monthName } from '../month.js';
@@ -47,12 +48,19 @@ function searchOptions(ctx, hangouts) {
   const done = new Set(hangouts.flatMap((x) => x.events.map((e) => e.type)));
   const actions = store.actions().filter((a) => done.has(a.id) && a.id !== 'arrived' && a.id !== 'left')
     .map((a) => ({ key: `action:${a.id}`, kind: 'action', id: a.id, label: a.label }));
-  return [...members, ...spots, ...actions];
+  const days = voiceDays();
+  const voice = hangouts.some((x) => days.has(x.day))
+    ? [{ key: 'voice', kind: 'voice', label: 'Φωνητικό', words: 'φωνητικά voice note', icon: () => icon('mic') }]
+    : [];
+
+  return [...voice, ...members, ...spots, ...actions];
 }
 
 export function renderHistory(ctx) {
   const { store } = ctx;
   const hangouts = [...store.state.hangouts].sort((a, b) => b.day.localeCompare(a.day) || b.createdAt - a.createdAt);
+
+  let spoken = voiceDays(); // days with a voice note
 
   const card = (hangout, i) => {
     const ids = [...new Set(hangout.events.map((e) => e.friendId))];
@@ -67,15 +75,18 @@ export function renderHistory(ctx) {
           ? h('span', { class: 'dots' }, ids.map((id) => picture(store.friend(id), 'dot')))
           : h('span', { class: 'muted' }, 'Τίποτα ακόμα'),
         ids.length > 0 && h('span', { class: 'muted' }, names(ids)),
+        spoken.has(hangout.day) && h('span', { class: 'has-voice' }, icon('mic'), 'Φωνητικό'),
         ideas && h('span', null, h('em', null, 'Ιδέα '), ideas),
         order.first.length > 0 && h('span', null, h('em', null, 'Πρώτος '), names(order.first), h('em', null, ' Τελευταίος '), names(order.last))));
   };
 
   const results = h('div', { class: 'results' });
   const showResults = () => {
+    spoken = voiceDays();
     const found = searchHangouts(hangouts, typed ? [...filters, { kind: 'text', label: typed }] : filters, {
       friendName: (id) => store.friend(id)?.name ?? '',
       actionLabel: (id) => store.action(id)?.label ?? '',
+      hasVoice: (x) => spoken.has(x.day),
     });
     const months = new Map();
     for (const hangout of found) {
@@ -91,16 +102,16 @@ export function renderHistory(ctx) {
     ].flat().filter(Boolean));
   };
 
-  const options = searchOptions(ctx, hangouts);
+  const options = () => searchOptions(ctx, hangouts); // voice notes can arrive after the screen is drawn
   typed = '';
   const search = tagInput({
-    tags: filters.filter((f) => f.kind === 'text' || options.some((o) => o.key === f.key)),
+    tags: filters.filter((f) => f.kind === 'text' || f.kind === 'voice' || options().some((o) => o.key === f.key)),
     placeholder: 'Ψάξε: όνομα, στέκι, paid…',
     label: 'Search hangouts',
-    options: (query, chosen) => options
-      .filter((o) => !chosen.some((t) => t.key === o.key) && o.label.toLowerCase().includes(query.toLowerCase()))
+    options: (query, chosen) => options()
+      .filter((o) => !chosen.some((t) => t.key === o.key) && plain(`${o.label} ${o.words ?? ''}`).includes(plain(query)))
       .slice(0, 20),
-    toTag: (text) => options.find((o) => o.label.toLowerCase() === text.toLowerCase()) ?? { key: `text:${text.toLowerCase()}`, kind: 'text', label: text },
+    toTag: (text) => options().find((o) => plain(o.label) === plain(text)) ?? { key: `text:${text.toLowerCase()}`, kind: 'text', label: text },
     onChange: (tags) => {
       filters = tags;
       showResults();
@@ -112,6 +123,15 @@ export function renderHistory(ctx) {
   });
   filters = search.tags();
   showResults();
+
+  const daysNow = () => [...voiceDays()].sort().join();
+  let drawn = daysNow();
+  watchVoices(results, () => {
+    if (daysNow() === drawn) return; // nothing new, so don't redraw under the user
+    drawn = daysNow();
+    showResults();
+  });
+  loadVoices(ctx);
 
   return [
     pageTitle('History', plural(hangouts.length, ['έξοδος', 'έξοδοι'])),

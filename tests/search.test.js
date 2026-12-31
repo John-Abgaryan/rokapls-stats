@@ -46,5 +46,12 @@ test('search matches every tag', () => {
   assert.deepEqual(find({ kind: 'text', label: 'Σάββατο' }), ['2026-12-05']);
   assert.deepEqual(find({ kind: 'text', label: 'σαββατο' }), ['2026-12-05']);
   assert.deepEqual(find({ kind: 'text', label: 'νοεμβρ' }), ['2026-11-02']);
+
+  // days with a voice note
+  const spoken = { ...names, hasVoice: (h) => h.day === '2026-11-02' };
+  for (const filter of [{ kind: 'voice' }, { kind: 'text', label: 'φωνητικο' }, { kind: 'text', label: 'voice' }]) {
+    assert.deepEqual(searchHangouts(store.state.hangouts, [filter], spoken).map((h) => h.day), ['2026-11-02']);
+  }
+  assert.deepEqual(find({ kind: 'voice' }), []);
   assert.deepEqual(find({ kind: 'text', label: 'nothing' }), []);
 });

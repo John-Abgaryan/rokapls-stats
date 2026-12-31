@@ -5,6 +5,7 @@ import { picture, fmtTime, fmtDay, money, parseAmount, ordinal, plural, arrivalR
 import { dayKey, timeOnDay } from './store.js';
 import { suggestPlaces } from './places.js';
 import { tagInput } from './tag-input.js';
+import { voiceSection } from './voice.js';
 
 const sheetHead = (friend, title, note) =>
   h('header', { class: 'sheet-head' },
@@ -245,6 +246,7 @@ export function hangoutSheet(ctx, hangoutId) {
         hangout.events.length
           ? [sectionTitle('Timeline'), timeline(ctx, hangout)]
           : h('p', { class: 'muted' }, 'Δεν καταγράφηκε τίποτα.'),
+        voiceSection(ctx, hangout.day),
       ];
     }
     return [
@@ -256,6 +258,7 @@ export function hangoutSheet(ctx, hangoutId) {
       hangout.events.length
         ? [sectionTitle('Timeline'), timeline(ctx, hangout, reopen)]
         : h('p', { class: 'muted' }, 'Τίποτα ακόμα.'),
+      voiceSection(ctx, hangout.day),
       confirmButton('Delete hangout', () => {
         const undo = store.deleteHangout(hangoutId);
         closeSheet();
