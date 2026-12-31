@@ -19,12 +19,13 @@ export const reducedMotion = () => matchMedia('(prefers-reduced-motion: reduce)'
 
 let sheet = null;
 
-export function openSheet(build) {
+/** A panel that slides up from the bottom, or in from the right with `side`. */
+export function openSheet(build, { side = false } = {}) {
   closeSheet(true);
   const body = h('div', { class: 'sheet-body' });
   const grabber = h('div', { class: 'grabber-zone' }, h('div', { class: 'grabber' }));
   const panel = h('div', { class: 'sheet', role: 'dialog', 'aria-modal': 'true' }, grabber, body);
-  const backdrop = h('div', { class: 'backdrop', onClick: (e) => e.target === backdrop && closeSheet() }, panel);
+  const backdrop = h('div', { class: side ? 'backdrop side' : 'backdrop', onClick: (e) => e.target === backdrop && closeSheet() }, panel);
 
   const api = {
     el: backdrop,

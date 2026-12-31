@@ -102,48 +102,66 @@ function allAwards(ctx, awards, period) {
   ]);
 }
 
-const MODES = [['month', 'Month'], ['year', 'Year'], ['all', 'All time']];
-
-/** Month, Year or All time, with arrows to step through the ones that have hangouts. */
-function periodPicker(ctx, list, label) {
-  const at = list.indexOf(chosen[mode]);
-  const arrow = (name, text, to) => h('button', {
+/** The recorded months, newest first. One tap shows that month. */
+function monthPicker(ctx, months) {
+  const severalYears = new Set(months.map((key) => key.slice(0, 4))).size > 1;
+  const row = h('div', { class: 'months' }, [...months].reverse().map((key) => h('button', {
     type: 'button',
-    class: 'btn outline',
-    'aria-label': text,
-    disabled: to < 0 || to >= list.length,
+    class: mode === 'month' && chosen.month === key ? 'on' : '',
+    'aria-label': `${monthName(key)} ${key.slice(0, 4)}`,
     onClick: () => {
-      chosen[mode] = list[to];
+      mode = 'month';
+      chosen.month = key;
       ctx.refresh(false);
     },
-  }, icon(name));
-  return h('div', { class: 'period' },
-    h('div', { class: 'segmented' }, MODES.map(([id, text]) => h('button', {
+  }, monthName(key).slice(0, 3), severalYears && h('small', null, key.slice(0, 4)))));
+  // Each tap redraws the page, so bring the chosen month back into view.
+  requestAnimationFrame(() => {
+    const on = row.querySelector('.on');
+    if (on) row.scrollLeft = on.offsetLeft - (row.clientWidth - on.offsetWidth) / 2;
+  });
+  return row;
+}
+
+/** Whole years and All time are rarely wanted, so they live in a side menu. */
+function periodMenu(ctx, years) {
+  openSheet((menu) => {
+    const item = (text, on, pick) => h('button', {
       type: 'button',
-      class: mode === id ? 'on' : '',
+      class: on ? 'menu-item on' : 'menu-item',
       onClick: () => {
-        mode = id;
+        pick();
+        menu.close();
         ctx.refresh(true);
       },
-    }, text))),
-    mode !== 'all' && h('div', { class: 'month-nav' },
-      arrow('back', `Previous ${mode}`, at - 1),
-      h('h2', { class: 'period-name' }, label),
-      arrow('forward', `Next ${mode}`, at + 1)));
+    }, text);
+    return [
+      h('header', { class: 'sheet-head' },
+        h('div', { class: 'grow' }, h('h2', null, 'Show')),
+        h('button', { type: 'button', class: 'sheet-close', 'aria-label': 'Close', onClick: () => menu.close() }, icon('close'))),
+      item('All time', mode === 'all', () => (mode = 'all')),
+      years.map((y) => item(String(y), mode === 'year' && chosen.year === y, () => {
+        mode = 'year';
+        chosen.year = y;
+      })),
+    ];
+  }, { side: true });
 }
 
 export function renderStats(ctx) {
   const { store } = ctx;
   const years = yearsWithData(store.state);
-  const header = pageTitle('Stats');
-  if (!years.length) return [header, previewButton(ctx), noData(ctx, 'No stats yet', 'Log your first hangout and the numbers appear here.')];
+  if (!years.length) return [pageTitle('Stats'), previewButton(ctx), noData(ctx, 'No stats yet', 'Log your first hangout and the numbers appear here.')];
 
-  // Oldest first, so the left arrow goes back in time. Starts on the newest.
-  const list = mode === 'month' ? monthsWithData(store.state) : mode === 'year' ? [...years].reverse() : [];
-  if (list.length && !list.includes(chosen[mode])) chosen[mode] = list[list.length - 1];
+  const months = monthsWithData(store.state); // oldest first
+  if (!months.includes(chosen.month)) chosen.month = months[months.length - 1];
+  if (!years.includes(chosen.year)) chosen.year = years[0];
   const period = mode === 'all' ? null : chosen[mode];
   const label = mode === 'month' ? `${monthName(period)} ${period.slice(0, 4)}` : String(period ?? 'All time');
   const stats = computeStats(store.state, period);
+  const header = h('header', { class: 'page-title stats-title' },
+    h('div', null, h('h1', null, 'Stats'), h('p', null, mode === 'year' ? `All of ${period}` : label)),
+    h('button', { type: 'button', class: 'menu-button', 'aria-label': 'Whole years and all time', onClick: () => periodMenu(ctx, years) }, icon('menu')));
   const number = (value, text, format) => h('div', { class: 'number' }, countUp(h('b'), value, format), h('span', null, text));
 
   const board = h('div', { class: 'board' });
@@ -175,7 +193,7 @@ export function renderStats(ctx) {
 
   return [
     header,
-    periodPicker(ctx, list, label),
+    monthPicker(ctx, months),
     h('div', { class: 'numbers' },
       number(stats.hangoutCount, stats.hangoutCount === 1 ? 'hangout' : 'hangouts'),
       number(stats.weekStreak, 'week streak (best)'),

@@ -347,8 +347,21 @@ h1, h2, h3 { font-family: var(--display); font-weight: 900; text-transform: uppe
 .wrapped-locked p { margin-top: 6px; }
 
 
-.period { display: flex; flex-direction: column; gap: 12px; }
-.period-name { align-self: center; min-width: 0; overflow: hidden; white-space: nowrap; text-align: center; font-size: 34px; }
+.stats-title { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; }
+.stats-title > div { flex: 1; min-width: 0; }
+.menu-button { display: flex; flex: none; align-items: center; justify-content: center; width: 48px; height: 48px; margin-top: 8px; border-radius: 8px; background: var(--text); color: #000; }
+.months { position: relative; display: flex; flex: none; gap: 8px; overflow-x: auto; scrollbar-width: none; }
+.months::-webkit-scrollbar { display: none; }
+.months button { display: flex; flex: none; flex-direction: column; align-items: center; justify-content: center; gap: 3px; min-width: 78px; min-height: 54px; padding: 6px 14px; border-radius: 8px; background: var(--panel); font: 900 25px/1 var(--display); text-transform: uppercase; }
+.months button.on { background: var(--pink); color: #000; }
+.months small { font: 700 10px/1 var(--body); opacity: .75; }
+.backdrop.side { justify-content: flex-end; align-items: stretch; }
+.backdrop.side .sheet { width: min(76vw, 300px); height: 100%; max-height: none; border-top: 0; border-left: 2px solid var(--pink); border-radius: 16px 0 0 16px; transform: translateX(100%); }
+.backdrop.side.open .sheet { transform: none; }
+.side .grabber-zone { display: none; }
+.side .sheet-body { flex: 1; padding-top: calc(env(safe-area-inset-top) + 18px); }
+.menu-item { min-height: 56px; border-bottom: 1px solid var(--line); text-align: left; font: 900 32px/1 var(--display); text-transform: uppercase; }
+.menu-item.on { color: var(--pink); }
 .wrapped-hero { display: flex; flex-direction: column; align-items: flex-start; width: 100%; padding: 16px; border-radius: 6px; background: var(--pink); color: #000; text-align: left; transition: transform .2s var(--ease); }
 .wrapped-hero:active { transform: scale(.98); }
 .wrapped-hero small { font-weight: 700; text-transform: uppercase; letter-spacing: .06em; font-size: 12px; }
