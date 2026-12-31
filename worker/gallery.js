@@ -102,7 +102,9 @@ async function upload(request, env) {
   if (usedBytes(data.photos) + bytes > LIMIT_BYTES) return json({ error: 'The gallery is full' }, 507);
 
   const side = (name) => Math.min(10000, Math.max(1, Math.round(Number(form.get(name))) || 1));
+  const day = String(form.get('day'));
   const photo = { id: crypto.randomUUID(), at: Date.now(), w: side('width'), h: side('height'), bytes };
+  if (/^\d{4}-\d{2}-\d{2}$/.test(day)) photo.day = day;
   const keys = objectKeys(photo.id);
   const type = { httpMetadata: { contentType: 'image/jpeg' } };
   try {

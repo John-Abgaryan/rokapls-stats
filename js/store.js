@@ -81,6 +81,7 @@ const isId = (v) => typeof v === 'string' && /^[\w-]{1,64}$/.test(v);
 const isNum = (v) => typeof v === 'number' && Number.isFinite(v);
 const text = (v, max) => (typeof v === 'string' ? v.slice(0, max) : '');
 const list = (v) => (Array.isArray(v) ? v.filter((x) => x && typeof x === 'object') : []);
+const isBirthday = (v) => typeof v === 'string' && /^(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])$/.test(v);
 
 export function sanitize(data) {
   if (!data || data.version !== 1 || !Array.isArray(data.friends) || !Array.isArray(data.hangouts)) {
@@ -96,6 +97,7 @@ export function sanitize(data) {
         name: text(f.name, 30),
         color: /^#[0-9a-f]{6}$/i.test(f.color) ? f.color : randomColor(),
         archived: f.archived === true,
+        ...(isBirthday(f.birthday) ? { birthday: f.birthday } : {}),
       })),
     actions: (Array.isArray(data.actions) ? list(data.actions) : base.actions)
       .filter((a) => isId(a.id) && text(a.label, 24) && !BUILTIN_ACTIONS.some((b) => b.id === a.id))
@@ -224,6 +226,8 @@ export function createStore(storage, now = () => Date.now()) {
       if (!f) return;
       if (changes.name?.trim()) f.name = changes.name.trim().slice(0, 30);
       if (changes.color) f.color = changes.color;
+      if (isBirthday(changes.birthday)) f.birthday = changes.birthday;
+      else if (changes.birthday === '') delete f.birthday;
       commit();
     },
 

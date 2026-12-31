@@ -15,12 +15,13 @@ export function createGallery(token, { url = GALLERY_URL, fetch = (...args) => g
   }
   return {
     list: () => call('/photos'),
-    upload({ full, thumb, width, height }) {
+    upload({ full, thumb, width, height, day }) {
       const form = new FormData();
       form.append('full', full, 'full.jpg');
       form.append('thumb', thumb, 'thumb.jpg');
       form.append('width', width);
       form.append('height', height);
+      if (day) form.append('day', day);
       return call('/photos', { method: 'POST', body: form });
     },
     remove: (id) => call(`/photos/${id}`, { method: 'DELETE' }),

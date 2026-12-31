@@ -80,6 +80,13 @@ test('only small JPEGs are accepted and the gallery stops at its limit', async (
   assert.equal([...env.BUCKET.files.keys()].join(), 'index.json');
 });
 
+test('a photo keeps the day it belongs to', async () => {
+  const env = server();
+  const admin = client(env, 'admin');
+  assert.equal((await admin.upload({ ...photo(), day: '2026-10-10' })).photo.day, '2026-10-10');
+  assert.equal('day' in (await admin.upload({ ...photo(), day: '<b>' })).photo, false);
+});
+
 test('only the real site may call the server from a browser', async () => {
   const from = async (origin) => (await worker.fetch(new Request('https://gallery.test/photos', { headers: { Origin: origin } }), server())).headers.get('Access-Control-Allow-Origin');
   assert.equal(await from('https://john-abgaryan.github.io'), 'https://john-abgaryan.github.io');

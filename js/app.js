@@ -8,14 +8,22 @@ import { renderHistory } from './views/history.js';
 import { renderStats } from './views/stats.js';
 import { renderCrew } from './views/crew.js';
 import { renderGallery } from './views/gallery.js';
+import { renderCalendar } from './views/calendar.js';
 import { createGallery } from './gallery-api.js';
 import { mountTabBar } from '../vendor/tabbar.js';
 
-const HISTORY = { id: 'history', label: 'History', render: renderHistory };
-const STATS = { id: 'stats', label: 'Stats', render: renderStats };
-const GALLERY = { id: 'gallery', label: 'Gallery', render: renderGallery };
-const ADMIN_TABS = [{ id: 'home', label: 'Tonight', render: renderHome }, HISTORY, STATS, GALLERY, { id: 'crew', label: 'Crew', render: renderCrew }];
-const VISITOR_TABS = [STATS, HISTORY, GALLERY];
+/** The bottom bar, the same for everyone. */
+const PAGES = [
+  { id: 'stats', label: 'Stats', render: renderStats },
+  { id: 'history', label: 'History', render: renderHistory },
+  { id: 'calendar', label: 'Calendar', render: renderCalendar },
+  { id: 'gallery', label: 'Gallery', render: renderGallery },
+];
+/** The extra bar above it, for the admin only. */
+const ADMIN_PAGES = [
+  { id: 'home', label: 'Tonight', render: renderHome },
+  { id: 'crew', label: 'Crew', render: renderCrew },
+];
 
 /** The last published stats a visitor saw, for opening without internet. */
 const SHARED_CACHE = 'rokapls:shared';
@@ -32,13 +40,13 @@ function memoryStorage() {
 
 function start({ role, key, token }) {
   const admin = role === 'admin';
-  const tabs = admin ? ADMIN_TABS : VISITOR_TABS;
+  const pages = admin ? [...ADMIN_PAGES, ...PAGES] : PAGES;
   const main = document.getElementById('app');
-  const nav = document.getElementById('tabs');
   // Visitors never write to this phone's own log.
   const store = createStore(admin ? window.localStorage : memoryStorage());
   const publisher = admin ? createPublisher({ store, key, storage: window.localStorage }) : null;
-  let tab = 0;
+  const bars = [];
+  let page = pages[0];
   let direction = null;
 
   const ctx = {
@@ -48,12 +56,12 @@ function start({ role, key, token }) {
     gallery: createGallery(token, { ownerKey: () => publisher?.token }),
     shared: 'loading', // visitors only: loading, ready, empty or error
     go(id) {
-      const next = tabs.findIndex((t) => t.id === id);
-      if (next === tab) return window.scrollTo({ top: 0, behavior: 'smooth' });
-      direction = next > tab ? 'right' : 'left';
-      tab = next;
+      const next = pages.find((p) => p.id === id);
+      if (next === page) return window.scrollTo({ top: 0, behavior: 'smooth' });
+      direction = pages.indexOf(next) > pages.indexOf(page) ? 'right' : 'left';
+      page = next;
       render(true);
-      bar.setActive(tab);
+      highlight();
       window.scrollTo(0, 0);
     },
     refresh: (animate = false) => render(animate),
@@ -69,17 +77,27 @@ function start({ role, key, token }) {
 
   function render(animate = false) {
     const view = h('div', { class: `view${animate ? ' enter' : ''}`, 'data-dir': animate && direction },
-      tabs[tab].render(ctx),
+      page.render(ctx),
       !admin && h('button', { type: 'button', class: 'link logout', onClick: () => ctx.lock() }, 'Log out'));
     main.replaceChildren(view);
   }
 
-  nav.style.maxWidth = `${Math.min(tabs.length * 104, 532)}px`;
-  const bar = mountTabBar(nav, {
-    tabs: tabs.map(({ id, label }) => ({ id, label })),
-    backdrop: main,
-    onSelect: (index) => ctx.go(tabs[index].id),
-  });
+  function addBar(element, list, compact) {
+    const bar = mountTabBar(element, {
+      tabs: list.map(({ id, label }) => ({ id, label })),
+      backdrop: main,
+      compact,
+      onSelect: (index) => ctx.go(list[index].id),
+    });
+    bars.push({ bar, list });
+  }
+
+  // Only the bar that holds the current page shows a selection.
+  const highlight = () => bars.forEach(({ bar, list }) => bar.setActive(list.indexOf(page)));
+
+  document.body.classList.toggle('has-admin', admin);
+  addBar(document.getElementById('tabs'), PAGES, false);
+  if (admin) addBar(document.getElementById('admin-tabs'), ADMIN_PAGES, true);
 
   store.subscribe(() => render(false));
   store.onError(() => toast('Could not save. Storage may be full or blocked.'));
@@ -126,7 +144,7 @@ function start({ role, key, token }) {
   }
 
   render(true);
-  bar.setActive(tab);
+  highlight();
 
   if (admin) {
     publisher.sync();

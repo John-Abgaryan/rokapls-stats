@@ -4,6 +4,15 @@ import { dayKey, randomColor } from '../store.js';
 import { addFriendForm } from './home.js';
 
 /** Opens GitHub's key form with the name, expiry and permission already filled in. */
+const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+const two = (n) => String(n).padStart(2, '0');
+
+function select(label, placeholder, options, value) {
+  const el = h('select', { class: 'field', 'aria-label': label }, h('option', { value: '' }, placeholder), options.map(([v, text]) => h('option', { value: v }, text)));
+  el.value = value ?? '';
+  return el;
+}
+
 const KEY_PAGE = 'https://github.com/settings/personal-access-tokens/new?name=RokaPls+Stats&description=Publishes+hangout+stats&expires_in=366&contents=write';
 
 function editFriend(ctx, id) {
@@ -12,17 +21,22 @@ function editFriend(ctx, id) {
   openSheet(() => {
     const name = h('input', { type: 'text', class: 'field', value: friend.name, maxlength: 30, required: true });
     const preview = picture(friend, 'lg');
+    const [bornMonth, bornDay] = friend.birthday?.split('-') ?? [];
+    const day = select('Birthday day', 'Day', Array.from({ length: 31 }, (_, i) => [two(i + 1), String(i + 1)]), bornDay);
+    const month = select('Birthday month', 'Month', MONTHS.map((m, i) => [two(i + 1), m]), bornMonth);
     return [
       h('header', { class: 'sheet-head' }, preview, h('div', null, h('h2', null, `Edit ${friend.name}`))),
       h('form', {
         class: 'stack',
         onSubmit: (e) => {
           e.preventDefault();
-          ctx.store.updateFriend(id, { name: name.value, color });
+          const birthday = day.value && month.value ? `${month.value}-${day.value}` : '';
+          ctx.store.updateFriend(id, { name: name.value, color, birthday });
           closeSheet();
         },
       },
         h('label', { class: 'label' }, 'Name', name),
+        h('div', { class: 'label' }, 'Birthday', h('div', { class: 'birthday-pick' }, day, month)),
         h('button', {
           type: 'button',
           class: 'btn outline shuffle',

@@ -14,6 +14,11 @@ Tracks friend-group hangouts: whose idea, who came first or last, who paid (euro
 - The key is a fine-grained token with Contents read/write on this repository only. It stays on the admin's phone.
 - The file is scrambled with a key that both passwords unlock. The passwords are short and this code is public, so treat that as privacy from snooping, not real security.
 
+## Calendar
+
+Tap a day for its hangouts, timeline and photos. Birthdays are set per friend in Crew. Photos are filed
+under the day the camera says they were taken, or the day you add them from in the calendar.
+
 ## Gallery
 
 - Photos are shrunk on the phone (1600 px, camera details removed), then stored in a private Cloudflare R2 bucket.
