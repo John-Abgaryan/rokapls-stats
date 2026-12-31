@@ -117,7 +117,8 @@ export function sanitize(data) {
       .map((h) => ({
         id: h.id,
         day: h.day,
-        place: text(h.place, 40),
+        // older data had a single "place"
+        places: cleanPlaces(Array.isArray(h.places) ? h.places : [h.place]).slice(0, 8),
         createdAt: isNum(h.createdAt) ? h.createdAt : 0,
         endedAt: isNum(h.endedAt) ? h.endedAt : null,
         events: list(h.events)
@@ -131,7 +132,7 @@ export function sanitize(data) {
           })),
       })),
     // Data saved before places existed gets the starter ones plus wherever the gang has been.
-    places: cleanPlaces(Array.isArray(data.places) ? data.places : [...STARTER_PLACES, ...list(data.hangouts).map((h) => h.place)]),
+    places: cleanPlaces(Array.isArray(data.places) ? data.places : [...STARTER_PLACES, ...list(data.hangouts).flatMap((h) => (Array.isArray(h.places) ? h.places : [h.place]))]),
     settings: {
       lastBackupAt: isNum(data.settings?.lastBackupAt) ? data.settings.lastBackupAt : null,
     },
@@ -193,8 +194,8 @@ export function createStore(storage, now = () => Date.now()) {
     return clean;
   }
 
-  function makeHangout(day, place = '', ended = false) {
-    const h = { id: uid(), day, place: place.trim().slice(0, 40), createdAt: now(), endedAt: ended ? now() : null, events: [] };
+  function makeHangout(day, places = [], ended = false) {
+    const h = { id: uid(), day, places, createdAt: now(), endedAt: ended ? now() : null, events: [] };
     state.hangouts.push(h);
     return h;
   }
@@ -330,18 +331,19 @@ export function createStore(storage, now = () => Date.now()) {
       };
     },
 
-    createHangout(day, place) {
+    createHangout(day, places = []) {
       // A hangout added for another day is history, not "live".
-      const h = makeHangout(day, addPlace(place ?? '') ?? '', day !== dayKey(now()));
+      const names = cleanPlaces([places].flat()).slice(0, 8).map((name) => addPlace(name));
+      const h = makeHangout(day, names, day !== dayKey(now()));
       commit();
       return h;
     },
 
-    /** Saved while typing, so it doesn't re-render the screen under the user's finger. */
-    setPlace(id, place) {
+    /** Saved while choosing, so it doesn't re-render the screen under the user's finger. */
+    setPlaces(id, places) {
       const h = hangout(id);
       if (!h) return;
-      h.place = place.slice(0, 40).trim();
+      h.places = cleanPlaces(places).slice(0, 8);
       commit({ silent: true });
     },
 
@@ -349,7 +351,7 @@ export function createStore(storage, now = () => Date.now()) {
       const h = hangout(id);
       if (!h) return () => {};
       h.endedAt = now();
-      if (h.place) addPlace(h.place);
+      h.places.forEach((name) => addPlace(name));
       commit();
       return () => {
         const target = hangout(id);

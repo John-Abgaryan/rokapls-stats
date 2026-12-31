@@ -1,6 +1,6 @@
 // Offline support. Network first, so a new version shows up as soon as you're online.
 
-const CACHE = 'rokapls-shell-v11';
+const CACHE = 'rokapls-shell-v12';
 const SHELL = [
   './',
   'index.html',
@@ -18,6 +18,8 @@ const SHELL = [
   'js/people.js',
   'js/places.js',
   'js/fit.js',
+  'js/tag-input.js',
+  'js/search.js',
   'js/store.js',
   'js/stats.js',
   'js/dom.js',

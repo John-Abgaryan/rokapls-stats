@@ -106,7 +106,7 @@ const STATUS = {
 function placesSection(ctx) {
   const { store } = ctx;
   const input = h('input', { type: 'text', class: 'field', placeholder: 'New place', maxlength: 40, autocapitalize: 'words', 'aria-label': 'New place' });
-  const visits = (name) => store.state.hangouts.filter((x) => x.place.toLowerCase() === name.toLowerCase()).length;
+  const visits = (name) => store.state.hangouts.filter((x) => x.places.some((p) => p.toLowerCase() === name.toLowerCase())).length;
   return h('section', null,
     sectionTitle('Places'),
     h('div', { class: 'list' },

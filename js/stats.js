@@ -77,9 +77,9 @@ export function computeStats(state, year = null) {
     const [y, m, d] = h.day.split('-').map(Number);
     weekdays[new Date(y, m - 1, d).getDay()] += 1;
 
-    if (h.place) {
-      const key = h.place.toLowerCase();
-      const entry = places.get(key) ?? { place: h.place, count: 0 };
+    for (const place of h.places) {
+      const key = place.toLowerCase();
+      const entry = places.get(key) ?? { place, count: 0 };
       entry.count += 1;
       places.set(key, entry);
     }

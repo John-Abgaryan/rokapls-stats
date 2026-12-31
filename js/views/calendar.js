@@ -30,7 +30,7 @@ function dayContent(ctx, day, reopen) {
       const order = firstAndLast(hangout, 'arrived');
       const paid = hangout.events.reduce((sum, e) => sum + (e.type === 'paid' ? e.amount ?? 0 : 0), 0);
       return h('section', { class: 'stack' },
-        sectionTitle(hangout.place || 'Hangout'),
+        sectionTitle(hangout.places.join(' + ') || 'Hangout'),
         fact('Idea', names(hangout.events.filter((e) => e.type === 'idea').map((e) => e.friendId))),
         fact('First', names(order.first)),
         fact('Last', names(order.last)),
@@ -88,7 +88,7 @@ export function renderCalendar(ctx) {
         onClick: () => daySheet(ctx, day),
       },
         h('b', null, String(Number(day.slice(8)))),
-        who && h('span', { class: 'who' }, [...who].slice(0, 6).map((id) => picture(ctx.store.friend(id), 'dot'))),
+        who && h('span', { class: 'who' }, [...who].slice(0, 3).map((id) => picture(ctx.store.friend(id), 'dot'))),
         born.length > 0 && h('span', { class: 'faces' }, born.slice(0, 2).map((f) => picture(f, 'face'))),
         withPhotos.has(day) && h('i', null));
     };

@@ -4,6 +4,7 @@ import { h, openSheet, closeSheet, toast, confirmButton } from './dom.js';
 import { picture, fmtTime, fmtDay, money, parseAmount, ordinal, plural, arrivalRanks, sectionTitle } from './ui.js';
 import { dayKey, timeOnDay } from './store.js';
 import { suggestPlaces } from './places.js';
+import { tagInput } from './tag-input.js';
 
 const sheetHead = (friend, title, note) =>
   h('header', { class: 'sheet-head' },
@@ -209,54 +210,25 @@ export function timeline(ctx, hangout, back) {
     }));
 }
 
-/** A place input that suggests saved places and remembers new ones. Returns [input, suggestions]. */
-export function placeField(ctx, { onInput, ...attributes }) {
-  const chips = h('div', { class: 'suggest' });
-  let hiding;
-  const show = () => {
-    clearTimeout(hiding);
-    chips.replaceChildren(...suggestPlaces(ctx.store.state.places, input.value).map((place) =>
-      h('button', {
-        type: 'button',
-        class: 'suggestion',
-        onMousedown: (e) => e.preventDefault(), // keeps the keyboard open until the tap lands
-        onClick: () => {
-          input.value = place;
-          onInput?.(place);
-          input.blur();
-        },
-      }, place)));
-  };
-  const input = h('input', {
-    type: 'text',
-    maxlength: 40,
-    autocomplete: 'off',
-    autocapitalize: 'words',
-    enterkeyhint: 'done',
-    'aria-label': 'Place',
-    ...attributes,
-    onInput: () => {
-      onInput?.(input.value);
-      show();
-    },
-    onFocus: show,
-    onBlur: () => (hiding = setTimeout(() => chips.replaceChildren(), 150)),
-    onChange: () => {
-      const saved = ctx.store.addPlace(input.value);
-      if (saved && saved !== input.value) {
-        input.value = saved;
-        onInput?.(saved);
-      }
-    },
-    onKeydown: (e) => e.key === 'Enter' && !e.target.form && e.target.blur(),
+/** Spots as tags, suggesting saved places and remembering new ones. */
+export function spotTags(ctx, { places = [], onChange = () => {}, placeholder }) {
+  const tag = (name) => ({ key: name.toLowerCase(), label: name });
+  return tagInput({
+    tags: places.map(tag),
+    placeholder,
+    label: 'Spot',
+    options: (typed, chosen) => suggestPlaces(ctx.store.state.places.filter((p) => !chosen.some((t) => t.key === p.toLowerCase())), typed).map(tag),
+    toTag: (typed) => tag(ctx.store.addPlace(typed)),
+    onChange: (tags) => onChange(tags.map((t) => t.label)),
   });
-  return [input, chips];
 }
 
 export function placeForm(ctx, hangout) {
+  const spots = spotTags(ctx, { places: hangout.places, placeholder: 'Where are you?', onChange: (places) => ctx.store.setPlaces(hangout.id, places) });
   return h('div', { class: 'place' },
     h('span', { 'aria-hidden': 'true' }, 'Spot'),
-    placeField(ctx, { value: hangout.place, placeholder: 'Where are you?', onInput: (value) => ctx.store.setPlace(hangout.id, value) }));
+    spots.box,
+    spots.list);
 }
 
 /** Full view of one hangout from History. */
@@ -270,7 +242,7 @@ export function hangoutSheet(ctx, hangoutId) {
     if (!ctx.admin) {
       return [
         heading,
-        hangout.place && h('p', { class: 'spot-line' }, h('span', null, 'Spot'), h('b', null, hangout.place)),
+        hangout.places.length > 0 && h('p', { class: 'spot-line' }, h('span', null, 'Spot'), h('b', null, hangout.places.join(', '))),
         hangout.events.length
           ? [sectionTitle('Timeline'), timeline(ctx, hangout)]
           : h('p', { class: 'muted' }, 'Nothing was logged.'),

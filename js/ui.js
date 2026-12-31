@@ -38,9 +38,9 @@ export const duration = (mins) => (mins < 60 ? `${mins}m` : `${Math.floor(mins /
 
 export const plural = (n, [one, many]) => `${n} ${n === 1 ? one : many}`;
 
-/** A friend's picture, or their color if there is none. Tiny dots are always the color. */
+/** A friend's picture, or their color if there is none. */
 export function picture(friend, size = 'md') {
-  const src = size === 'dot' ? null : pictureFor(friend);
+  const src = pictureFor(friend);
   return h('span', { class: `pic ${size}`, style: { '--c': friend?.color ?? '#444444' }, 'aria-hidden': 'true' }, src && h('img', { src, alt: '' }));
 }
 
